@@ -3,7 +3,13 @@ import assert from 'node:assert/strict';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { RUNNERS, REPO, CEMETERY } from '../apps/goodbye/samples.js';
+import { years } from '../apps/goodbye/years.js';
+import { readFileSync } from 'node:fs';
 import worker from '../dist/worker.js';
+
+assert.equal(years({ born: '2018' }), 'born 2018'); assert.equal(years({ born: '2018', status: 'dying' }), '2018 – any day now');
+{ const l = readFileSync('dist/bundle/FONT-LICENSE', 'utf8'); assert.match(l, /The Grenze Project Authors/); assert.match(l, /The Grenze Gotisch Project Authors/);
+  const t = readFileSync('dist/bundle/THIRD-PARTY-LICENSES', 'utf8'); for (const n of ['zod', '@modelcontextprotocol/server', '@modelcontextprotocol/ext-apps']) assert.ok(t.includes(`${n} `), `no licence for ${n}`); }
 
 async function check(label, transport) {
   const c = new Client({ name: 'test', version: '1' }); await c.connect(transport);

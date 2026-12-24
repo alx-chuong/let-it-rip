@@ -52,7 +52,7 @@ function own(d) {
       else if (s.kind === 'text') { g.font = `600 ${s.size || 14}px Grenze, Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = INK; if (s.fill) g.fillStyle = s.fill; g.fillText(s.text || '', x, y, 96); g.textBaseline = 'alphabetic'; continue; }
       const none = c => !c || c === 'none' || c === 'transparent';
       if (!none(s.fill) || (none(s.stroke) && s.kind !== 'line')) { g.fillStyle = '#b9a4c4'; if (!none(s.fill)) g.fillStyle = s.fill; if (s.kind !== 'line') path ? g.fill(path) : g.fill(); }
-      if (!none(s.stroke) || s.kind === 'line') { g.strokeStyle = INK; g.strokeStyle = none(s.stroke) ? s.fill || INK : s.stroke; g.lineWidth = s.width ?? 3; g.lineCap = g.lineJoin = 'round'; path ? g.stroke(path) : g.stroke(); }
+      if (s.width !== 0 && (!none(s.stroke) || s.kind === 'line')) { g.strokeStyle = INK; g.strokeStyle = none(s.stroke) ? s.fill || INK : s.stroke; g.lineWidth = s.width ?? 3; g.lineCap = g.lineJoin = 'round'; path ? g.stroke(path) : g.stroke(); }
     } catch { /* skip it */ }
   }
   g.restore();

@@ -28,7 +28,7 @@ export async function page(html, { w = 390, stageH, reduced = false, context = {
   const $ = id => win.document.getElementById(id), cv = $('c');
   const ui = { win, $, errors, log, dom,
     text: () => $('say').textContent, buttons: () => [...$('acts').children].map(b => b.textContent),
-    press(t) { const b = [...win.document.querySelectorAll('button')].find(b => b.textContent === t || b.getAttribute('aria-label') === t); if (!b) throw Error(`no button "${t}", only ${ui.buttons()}`); if (b.disabled) throw Error(`"${t}" is disabled`); b.click(); },
+    press(t) { const b = [...win.document.querySelectorAll('button')].find(b => b.textContent === t || b.getAttribute('aria-label') === t); if (!b) throw Error(`no button "${t}", only ${ui.buttons()}`); if (b.disabled || b.getAttribute('aria-disabled') === 'true') throw Error(`"${t}" is disabled`); b.click(); },
     touch: (type, x, y) => cv.dispatchEvent(new win.PointerEvent(type, { clientX: x, clientY: y })), shot: () => nc.loadImage(win.png(cv)) };
   ui.connect = async client => {
     const bridge = new AppBridge(client, { name: 'test host', version: '1' }, { openLinks: {}, downloadFile: {}, updateModelContext: { text: {} }, viewState: { maxBytes: 65536 }, serverTools: {}, ...caps }, { hostContext: { theme: 'light', viewState: null, displayMode: 'inline', availableDisplayModes: ['inline', 'fullscreen'], ...context } });
