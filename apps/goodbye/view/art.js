@@ -1,0 +1,138 @@
+// Everything that gets painted. Plain canvas, no pictures loaded.
+export let g;
+export const paintOn = ctx => { g = ctx; };
+export const P = (c, f) => { g.beginPath(); f(); g.fillStyle = c; g.fill(); };
+export const L = (c, w, f) => { g.beginPath(); f(); g.strokeStyle = c; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.stroke(); };
+const R = (x, y, w, h, r) => g.roundRect(x, y, w, h, r);
+const INK = '#2b1436';
+
+/* Ready-made things: about 80 tall, standing on y=0. Each returns where its face goes. */
+export const THINGS = {
+  sock() { P('#e8573f', () => { g.moveTo(-16, -80); g.lineTo(18, -80); g.lineTo(18, -34); g.quadraticCurveTo(20, -22, 36, -18); g.quadraticCurveTo(50, -12, 44, -2); g.quadraticCurveTo(42, 0, 34, 0); g.lineTo(-2, 0); g.quadraticCurveTo(-18, -2, -17, -22); }); P('#ffe9d2', () => R(-19, -86, 40, 14, 5)); P('#ffc36b', () => { g.rect(-16.4, -64, 34.4, 7); g.rect(-16.6, -50, 34.6, 7); }); P('#b93a2b', () => { g.moveTo(30, -19); g.quadraticCurveTo(52, -12, 44, -1); g.lineTo(32, 0); g.quadraticCurveTo(24, -10, 30, -19); }); P('#b93a2b', () => g.ellipse(-9, -8, 9, 9, 0, 0, 7)); return [0, -34]; },
+  mug() { L('#3a86a8', 9, () => g.arc(30, -34, 15, -1.5, 1.5)); P('#4fa3c7', () => R(-30, -64, 60, 64, [4, 4, 14, 14])); P('#3a86a8', () => R(12, -62, 18, 60, [2, 4, 14, 2])); P('#7a4326', () => g.ellipse(0, -63, 29, 6, 0, 0, 7)); L('#bfe3ef', 2.5, () => g.ellipse(0, -63, 29, 6, 0, 0, 7)); L('#ffe9d2', 2, () => { g.moveTo(-19, -64); g.lineTo(-15, -54); g.lineTo(-19, -48); }); return [-5, -32]; },
+  toaster() { P('#ffcf86', () => R(-24, -80, 20, 36, 6)); P('#ffcf86', () => R(6, -76, 20, 36, 6)); P('#c9d3d9', () => R(-42, -56, 84, 54, [18, 18, 8, 8])); P('#9fadb6', () => R(20, -56, 22, 54, [2, 18, 8, 2])); P('#eef4f7', () => R(-34, -50, 10, 36, 5)); P('#5b4a5e', () => { R(-38, -5, 14, 5, 2); R(24, -5, 14, 5, 2); }); P('#e8573f', () => R(38, -38, 10, 7, 3)); return [-4, -28]; },
+  phone() { P('#2b2438', () => R(-22, -84, 44, 84, 8)); P('#8fd0dc', () => R(-18, -76, 36, 62, 3)); P('#c5ecf1', () => { g.moveTo(-18, -76); g.lineTo(6, -76); g.lineTo(-18, -34); }); L('#2b2438', 1.3, () => { g.moveTo(18, -66); g.lineTo(4, -54); g.lineTo(-3, -60); g.moveTo(4, -54); g.lineTo(8, -38); g.lineTo(18, -34); g.moveTo(8, -38); g.lineTo(-6, -30); }); P('#5a4f6b', () => g.arc(0, -8, 3.5, 0, 7)); return [0, -44]; },
+  shoe() { P('#fff3e4', () => R(-46, -12, 94, 12, 6)); P('#3f8f7a', () => { g.moveTo(-42, -12); g.lineTo(-44, -50); g.quadraticCurveTo(-30, -44, -16, -52); g.lineTo(6, -34); g.quadraticCurveTo(44, -32, 46, -12); }); P('#2f7262', () => { g.moveTo(-42, -12); g.lineTo(-44, -50); g.lineTo(-32, -46); g.lineTo(-28, -12); }); P('#fff3e4', () => { g.moveTo(26, -31); g.quadraticCurveTo(45, -28, 46, -12); g.lineTo(24, -12); }); L('#fff3e4', 3, () => { for (let i = 0; i < 3; i++) { g.moveTo(-14 + i * 8, -46 + i * 7); g.lineTo(-20 + i * 9, -37 + i * 7); } }); return [-8, -22]; },
+  jacket() { P('#6a5bb0', () => { g.moveTo(-18, -84); g.lineTo(18, -84); g.lineTo(42, -66); g.lineTo(50, -18); g.lineTo(36, -14); g.lineTo(29, -44); g.lineTo(30, 0); g.lineTo(-30, 0); g.lineTo(-29, -44); g.lineTo(-36, -14); g.lineTo(-50, -18); g.lineTo(-42, -66); }); P('#53469a', () => { g.moveTo(2, -84); g.lineTo(18, -84); g.lineTo(42, -66); g.lineTo(50, -18); g.lineTo(36, -14); g.lineTo(29, -44); g.lineTo(30, 0); g.lineTo(2, 0); }); P('#ffe9d2', () => { g.moveTo(-12, -84); g.lineTo(12, -84); g.lineTo(0, -64); }); L('#ffc36b', 2, () => { g.moveTo(0, -64); g.lineTo(0, 0); }); return [0, -44]; },
+  plant() { for (const [a, l] of [[-1, 44], [-.45, 54], [0, 58], [.5, 52], [1.05, 42]]) { g.save(); g.translate(0, -34); g.rotate(a); P(a < 0 ? '#5f9a58' : '#4b8450', () => { g.moveTo(0, 0); g.quadraticCurveTo(-12, -l * .6, 0, -l); g.quadraticCurveTo(12, -l * .6, 0, 0); }); g.restore(); } P('#d9774a', () => { g.moveTo(-24, -36); g.lineTo(24, -36); g.lineTo(17, 0); g.lineTo(-17, 0); }); P('#b85c35', () => { g.moveTo(6, -36); g.lineTo(24, -36); g.lineTo(17, 0); g.lineTo(4, 0); }); P('#ea8f62', () => R(-27, -42, 54, 10, 3)); return [0, -18]; },
+  bear() { P('#a9693c', () => { g.arc(-19, -74, 10, 0, 7); g.arc(19, -74, 10, 0, 7); }); P('#c98a55', () => g.ellipse(0, -22, 24, 22, 0, 0, 7)); P('#a9693c', () => g.ellipse(-24, -28, 8, 15, .5, 0, 7)); P('#a9693c', () => g.ellipse(24, -28, 8, 15, -.5, 0, 7)); P('#c98a55', () => g.ellipse(-14, -5, 11, 8, 0, 0, 7)); P('#c98a55', () => g.ellipse(14, -5, 11, 8, 0, 0, 7)); P('#c98a55', () => g.arc(0, -60, 24, 0, 7)); P('#f0cfa2', () => g.ellipse(0, -52, 11, 8, 0, 0, 7)); P('#f0cfa2', () => g.ellipse(0, -20, 13, 13, 0, 0, 7)); return [0, -60]; },
+  kettle() { L('#4a3552', 7, () => g.arc(0, -50, 24, Math.PI, 0)); P('#d8465e', () => { g.moveTo(26, -40); g.lineTo(52, -54); g.lineTo(56, -48); g.lineTo(32, -16); }); P('#d8465e', () => { g.moveTo(-26, -50); g.lineTo(26, -50); g.quadraticCurveTo(44, -10, 34, 0); g.lineTo(-34, 0); g.quadraticCurveTo(-44, -10, -26, -50); }); P('#b12f49', () => { g.moveTo(10, -50); g.lineTo(26, -50); g.quadraticCurveTo(44, -10, 34, 0); g.lineTo(18, 0); g.quadraticCurveTo(26, -20, 10, -50); }); P('#4a3552', () => R(-26, -55, 52, 7, 3)); return [-4, -26]; },
+  document() { P('#fff8ea', () => { g.moveTo(-29, -84); g.lineTo(13, -84); g.lineTo(30, -67); g.lineTo(30, 0); g.lineTo(-29, 0); }); P('#e2cfb4', () => { g.moveTo(13, -84); g.lineTo(30, -67); g.lineTo(13, -67); }); L('#d6bfa3', 3, () => { for (const [y, w] of [[-62, 20], [-54, 34], [-16, 40], [-9, 26]]) { g.moveTo(-20, y); g.lineTo(-20 + w, y); } }); return [0, -36]; },
+  folder() { P('#d99a35', () => { g.moveTo(-42, -62); g.lineTo(-12, -62); g.lineTo(-4, -54); g.lineTo(40, -54); g.lineTo(40, -6); g.lineTo(-42, -6); }); P('#fff8ea', () => g.rect(-34, -58, 66, 30)); P('#ffc857', () => R(-44, -46, 88, 46, 5)); P('#eaac3d', () => R(24, -46, 20, 46, [0, 5, 5, 0])); return [-4, -24]; },
+  laptop() { P('#4a4560', () => R(-38, -66, 76, 54, 6)); P('#20304a', () => g.rect(-33, -61, 66, 43)); L('#7fd1ae', 2.4, () => { for (const [x, y, w] of [[-28, -55, 16], [-24, -24, 24]]) { g.moveTo(x, y); g.lineTo(x + w, y); } }); L('#ffc36b', 2.4, () => { g.moveTo(-8, -55); g.lineTo(8, -55); }); P('#b9b4cb', () => { g.moveTo(-40, -12); g.lineTo(40, -12); g.lineTo(50, 0); g.lineTo(-50, 0); }); P('#918ba8', () => R(-10, -9, 20, 4, 2)); return [0, -41, '#ffe9d2']; },
+  app() { P('#7d5bd0', () => R(-38, -78, 76, 76, 18)); P('#6546b5', () => { g.moveTo(16, -78); g.lineTo(20, -78); g.quadraticCurveTo(38, -78, 38, -60); g.lineTo(38, -20); g.quadraticCurveTo(38, -2, 20, -2); g.lineTo(16, -2); }); P('#e8573f', () => g.arc(36, -76, 13, 0, 7)); g.fillStyle = '#fff'; g.font = '600 15px Grenze, Georgia, serif'; g.textAlign = 'center'; g.fillText('99', 36, -71); return [-4, -42, '#fff3e4']; },
+  robot() { L('#6d7f8c', 4, () => { g.moveTo(0, -74); g.lineTo(0, -86); }); P('#e8573f', () => g.arc(0, -88, 5, 0, 7)); P('#a9bcc6', () => R(-28, -74, 56, 40, 9)); P('#8aa0ac', () => R(14, -74, 14, 40, [2, 9, 9, 2])); P('#c9d8df', () => R(-22, -32, 44, 28, 6)); P('#8aa0ac', () => { R(-34, -30, 9, 22, 4); R(25, -30, 9, 22, 4); R(-17, -5, 12, 5, 2); R(5, -5, 12, 5, 2); }); P('#ffc36b', () => { g.arc(-8, -18, 3, 0, 7); g.arc(8, -18, 3, 0, 7); }); return [-2, -56]; },
+};
+const HAT = { sock: [1, -84, .9], mug: [0, -66, 1], toaster: [-4, -57, 1], phone: [0, -83, .9], shoe: [-28, -48, .8], jacket: [0, -84, .8], plant: [0, -82, .8], bear: [0, -82, 1], kettle: [0, -72, .9], document: [-4, -83, .9], folder: [-24, -61, .8], laptop: [0, -65, .95], app: [-8, -77, .95], robot: [-10, -73, .7] };
+
+export function face(x, y, t, o = {}) {
+  const ink = o.ink || INK, blink = (t * .37 + Math.abs(x) * .013 + (o.k || 0) * .31) % 1 < .035;
+  for (const s of [-1, 1]) {
+    if (blink || o.shut) L(ink, 2.6, () => g.arc(x + s * 9, y - 1, 4, .25, 2.9));
+    else { P(ink, () => g.arc(x + s * 9, y, 4.2, 0, 7)); P(o.ink ? INK : '#fff', () => g.arc(x + s * 9 - 1.3, y - 1.5, 1.4, 0, 7)); }
+    L(ink, 2, () => { g.moveTo(x + s * 5, y - (o.happy ? 9 : 10)); g.lineTo(x + s * 13, y - (o.happy ? 10 : 7.5)); });
+  }
+  L(ink, 2.4, () => o.happy ? g.arc(x, y + 6, 5, .35, Math.PI - .35) : g.arc(x, y + 13, 4.5, Math.PI + .35, -.35));
+  if (o.tear) { const q = (t * .5 + (o.k || 0) * .3) % 1; g.globalAlpha = 1 - q; P('#a5e0f2', () => { const X = x + 10, Y = y + 5 + q * 22; g.moveTo(X, Y - 6); g.quadraticCurveTo(X + 4.5, Y + 2, X, Y + 4); g.quadraticCurveTo(X - 4.5, Y + 2, X, Y - 6); }); g.globalAlpha = 1; }
+}
+
+/* Claude's own drawing: a 100 by 100 square that stands on its bottom edge. Bad shapes are skipped, never thrown. */
+const nums = s => (String(s).match(/-?\d+(\.\d+)?/g) || []).map(Number);
+function own(d) {
+  g.save(); g.scale(.86, .86); g.translate(-50, -100);
+  for (const s of d.shapes) {
+    try {
+      const { x = 0, y = 0, w = 10, h = 10 } = s; let path = null;
+      g.beginPath();
+      if (s.kind === 'rect') g.roundRect(x, y, w, h, Math.min(s.r || 0, w / 2, h / 2));
+      else if (s.kind === 'ellipse') g.ellipse(x, y, w / 2, h / 2, 0, 0, 7);
+      else if (s.kind === 'line') { g.moveTo(x, y); g.lineTo(s.x2 ?? x, s.y2 ?? y); }
+      else if (s.kind === 'polygon') { const n = nums(s.points); for (let i = 0; i + 1 < n.length; i += 2) g.lineTo(n[i], n[i + 1]); g.closePath(); }
+      else if (s.kind === 'path') path = new Path2D(s.d || '');
+      else if (s.kind === 'text') { g.font = `600 ${s.size || 14}px Grenze, Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = INK; if (s.fill) g.fillStyle = s.fill; g.fillText(s.text || '', x, y, 96); g.textBaseline = 'alphabetic'; continue; }
+      const none = c => !c || c === 'none' || c === 'transparent';
+      if (!none(s.fill) || (none(s.stroke) && s.kind !== 'line')) { g.fillStyle = '#b9a4c4'; if (!none(s.fill)) g.fillStyle = s.fill; if (s.kind !== 'line') path ? g.fill(path) : g.fill(); }
+      if (!none(s.stroke) || s.kind === 'line') { g.strokeStyle = INK; g.strokeStyle = none(s.stroke) ? s.fill || INK : s.stroke; g.lineWidth = s.width ?? 3; g.lineCap = g.lineJoin = 'round'; path ? g.stroke(path) : g.stroke(); }
+    } catch { /* skip it */ }
+  }
+  g.restore();
+  const f = d.face || { x: 50, y: 60 };
+  return [(f.x - 50) * .86, (f.y - 100) * .86, f.light ? '#ffe9d2' : undefined];
+}
+export function thing(v, t, f) {
+  if (v.photo) {
+    P('#fff8f0', () => R(-37, -88, 74, 88, 4)); g.save(); g.beginPath(); g.rect(-32, -83, 64, 64); g.clip(); g.drawImage(v.photo, -32, -83, 64, 64); g.restore(); return;
+  }
+  const at = v.drawing?.shapes?.length ? own(v.drawing) : (THINGS[v.look] || THINGS.document)();
+  if (f) face(at[0], at[1], t, { ...f, ink: at[2] });
+}
+export const legs = () => L(INK, 3.2, () => { g.moveTo(-10, -2); g.lineTo(-11, 12); g.lineTo(-17, 12); g.moveTo(10, -2); g.lineTo(11, 12); g.lineTo(17, 12); });
+export function hat(k, look) {
+  const [x, y, s] = HAT[look] || [0, -80, 1]; g.save(); g.translate(x, y); g.scale(s, s);
+  if (k % 2) { P(INK, () => g.ellipse(0, 0, 25, 5, 0, 0, 7)); P(INK, () => R(-14, -24, 28, 24, [5, 5, 0, 0])); P('#c43c5c', () => g.rect(-14, -7, 28, 5)); }
+  else { P(INK, () => g.ellipse(0, 0, 28, 6, 0, 0, 7)); P(INK, () => g.arc(0, 0, 14, Math.PI, 0)); P('#ff9d8a', () => g.arc(11, -6, 5.5, 0, 7)); P('#ffd9a0', () => g.arc(11, -6, 2.2, 0, 7)); }
+  g.restore();
+}
+export const font = (px, w = 600) => { g.font = `${w} ${px}px Grenze, Georgia, serif`; };
+export function fit(t, x, y, w, px, min = 6) {
+  do font(px); while (g.measureText(t).width > w && (px -= .5) > min);
+  let s = [...t]; while (g.measureText(s.join('')).width > w && s.length > 2) s = s.slice(0, -1);
+  g.fillText(s.length < [...t].length ? s.join('').trimEnd() + '…' : t, x, y);
+}
+export function lines(t, w, px, max) {
+  font(px); const out = ['']; let gap = '';
+  // names such as novel_draft_FINAL may break after their joins as well as at spaces
+  for (const q of t.replace(/([_./-])(?=\S)/g, '$1\u200b').split(/(\s+|\u200b)/)) { if (!q.trim() || q === '\u200b') { gap = q === '\u200b' ? '' : ' '; continue; } const a = out[out.length - 1]; if (a && g.measureText(a + gap + q).width > w && out.length < max) out.push(q); else out[out.length - 1] = a ? a + gap + q : q; } return out;
+}
+export function slab(v, x, y, s, t = 0) {
+  g.save(); g.translate(x, y); g.scale(s, s);
+  P('rgba(30,15,35,.35)', () => g.ellipse(6, 2, 34, 6, 0, 0, 7));
+  const top = (a, b) => { g.moveTo(a, 0); g.lineTo(a, -50); g.quadraticCurveTo(a, -80, (a + b) / 2, -80); g.quadraticCurveTo(b, -80, b, -50); g.lineTo(b, 0); };
+  P('#8f8494', () => top(-26, 27)); P('#cfc3cd', () => top(-29, 22));
+  g.save(); g.beginPath(); g.ellipse(-3.5, -57, 13, 16, 0, 0, 7); g.fillStyle = '#f3dcc6'; g.fill(); g.clip(); g.translate(-3.5, -45);
+  if (v.photo) { g.translate(0, 11); g.scale(.5, .5); } else g.scale(.27, .27);
+  thing(v, t); g.restore(); L('#8f8494', 1.6, () => g.ellipse(-3.5, -57, 13, 16, 0, 0, 7));
+  g.fillStyle = '#4a3552'; g.textAlign = 'center'; const ls = lines(v.name, 45, 9.5, 2);
+  ls.forEach((l, i) => fit(l, -3.5, (ls.length > 1 ? -28 : -23) + i * 9, 46, 9.5, 5)); if (v.when) fit(v.when, -3.5, -9, 46, 8, 5);
+  g.restore();
+}
+export function flower(x, y, k, s = 1) {
+  const c = ['#ffd9a0', '#ff9d8a', '#fff3e4', '#f2789a', '#c9a5f0'][k % 5]; g.save(); g.translate(x, y); g.scale(s, s);
+  L('#8fae5a', 2.4, () => { g.moveTo(0, 0); g.quadraticCurveTo(k % 2 ? 4 : -4, -12, 0, -22); }); P('#8fae5a', () => g.ellipse(5, -9, 6, 2.6, -.6, 0, 7));
+  for (let i = 0; i < 6; i++) P(c, () => g.ellipse(6 * Math.cos(i * 1.047), -24 + 6 * Math.sin(i * 1.047), 4.4, 4.4, 0, 0, 7)); P('#c43c5c', () => g.arc(0, -24, 3.4, 0, 7)); g.restore();
+}
+
+/* ---------- the hill, in five kinds of weather ---------- */
+const SKY = {
+  dusk: { sky: ['#3b1f4a', '#8a3560', '#e8694f', '#ffb36b'], sun: '#ffe2a8', far: ['#b84a62', '#7d3560', '#66294f'], hill: ['#6d6a3f', '#33402f'], rim: 'rgba(255,200,130,.55)', cloud: 'rgba(255,196,150,.38)', stars: 1 },
+  rain: { sky: ['#39465c', '#566880', '#7f93a3', '#a9b8bd'], sun: 'rgba(225,235,235,.35)', far: ['#6d8090', '#526577', '#3d4f62'], hill: ['#5a7355', '#2d4038'], rim: 'rgba(210,230,220,.4)', cloud: 'rgba(48,60,80,.5)', stars: 0 },
+  night: { sky: ['#0e1433', '#1f2a5c', '#3c4684', '#6a6ba6'], sun: '#f4efd6', far: ['#39407a', '#2a2f61', '#1e2249'], hill: ['#33506a', '#142436'], rim: 'rgba(180,200,255,.45)', cloud: 'rgba(120,130,190,.28)', stars: 1.6 },
+  snow: { sky: ['#6f86b8', '#9aaed2', '#c8d3e6', '#f3e4e4'], sun: '#fff4dc', far: ['#a9b9d6', '#8d9fc4', '#6c80aa'], hill: ['#f4f7fc', '#b6c6e0'], rim: '#fff', cloud: 'rgba(255,255,255,.6)', stars: 0 },
+  noon: { sky: ['#3f9fd6', '#74bfe6', '#a9dcf0', '#e9f6ec'], sun: '#fff0a8', far: ['#8cc4b4', '#64a78f', '#478a70'], hill: ['#8cbf4f', '#4a8a3f'], rim: 'rgba(255,255,210,.7)', cloud: 'rgba(255,255,255,.85)', stars: 0 },
+};
+const rnd = (i, k) => Math.abs(Math.sin(i * k) * 9375.7) % 1;
+export function hill(W, H, base, T, kind, calm, bareHill) {
+  const c = SKY[kind] || SKY.dusk, hy = x => base - 8 - 26 * Math.cos((x - W / 2) / W * 2.6);
+  let q = g.createLinearGradient(0, 0, 0, base); [0, .42, .75, 1].forEach((s, i) => q.addColorStop(s, c.sky[i])); g.fillStyle = q; g.fillRect(0, 0, W, H);
+  const sx = W * .72, sy = base - 78; g.globalAlpha = .25; P(c.sun, () => g.arc(sx, sy, 62, 0, 7)); g.globalAlpha = 1; P(c.sun, () => g.arc(sx, sy, 40, 0, 7));
+  if (kind === 'night') P(c.sky[2], () => g.arc(sx + 15, sy - 9, 34, 0, 7));
+  if (c.stars) { for (let i = 0; i < 26 * c.stars; i++) { g.globalAlpha = .35 + .4 * Math.abs(Math.sin(T * .6 + i)); P('#ffe9d2', () => g.arc(rnd(i + 1, 12.99) * W, 8 + rnd(i + 1, 78.2) * base * .4, i % 3 ? 1 : 1.7, 0, 7)); } g.globalAlpha = 1; }
+  for (const [x, y, w] of [[.1, .36, 120], [.55, .24, 150], [.88, .45, 110]]) { const X = (x * W + T * 2) % (W + 200) - 60, Y = base * y; P(c.cloud, () => { g.ellipse(X, Y, w / 2, 8, 0, 0, 7); g.ellipse(X + w * .16, Y - 7, w / 3.4, 9, 0, 0, 7); }); }
+  const ridge = (col, y, a, f, k) => P(col, () => { g.moveTo(0, H); for (let x = 0; x <= W + 8; x += 8) g.lineTo(x, y + a * Math.sin(x * f + k) + a * .5 * Math.sin(x * f * 2.3 + k)); g.lineTo(W, H); });
+  ridge(c.far[0], base - 62, 14, .016, 1); ridge(c.far[1], base - 42, 12, .022, 3);
+  for (let i = 0; i < W / 45; i++) { const x = (i + .4) * 46, y = base - 44 + 12 * Math.sin(x * .022 + 3) + 6 * Math.sin(x * .0506 + 3); P(c.far[2], () => { g.moveTo(x - 6, y + 8); g.lineTo(x, y - 18 - i * 7 % 11); g.lineTo(x + 6, y + 8); }); }
+  q = g.createLinearGradient(0, base - 40, 0, H); q.addColorStop(0, c.hill[0]); q.addColorStop(1, c.hill[1]);
+  P(q, () => { g.moveTo(0, H); for (let x = 0; x <= W + 8; x += 8) g.lineTo(x, hy(x)); g.lineTo(W, H); });
+  L(c.rim, 2.5, () => { for (let x = 0; x <= W + 8; x += 8) x ? g.lineTo(x, hy(x) + 1) : g.moveTo(x, hy(x) + 1); });
+  for (let i = 0; i < W * (H - base) / 700; i++) { const x = i * 37.7 % W, y = hy(x) + 12 + i * 29 % (H - base + 8); g.globalAlpha = .55; L(i & 1 ? c.rim : c.hill[1], 1.5, () => { g.moveTo(x, y); g.lineTo(x - 2, y - 6); g.moveTo(x + 2, y); g.lineTo(x + 4, y - 7); }); } g.globalAlpha = 1;
+  if (bareHill) return hy;
+  const bare = kind === 'snow' || kind === 'rain', leaf = kind === 'noon' ? ['#6cb04a', '#8fcb5c'] : ['#ff8a5c', '#ffc36b'], tx = W * .07; g.save(); g.translate(tx, hy(tx) + 10); g.scale(.9, .9);
+  P(INK, () => { g.moveTo(-9, 0); g.quadraticCurveTo(-4, -60, -8, -120); g.lineTo(2, -120); g.quadraticCurveTo(4, -60, 10, 0); }); L(INK, 5, () => { g.moveTo(-3, -84); g.quadraticCurveTo(18, -104, 40, -108); g.moveTo(-4, -100); g.quadraticCurveTo(-20, -124, -26, -140); g.moveTo(-3, -112); g.quadraticCurveTo(8, -140, 22, -152); }); L(INK, 2.5, () => { g.moveTo(24, -105); g.lineTo(36, -122); g.moveTo(14, -140); g.lineTo(6, -156); g.moveTo(-18, -122); g.lineTo(-32, -122); });
+  if (!bare) for (let i = 0; i < 9; i++) P(leaf[i % 2], () => g.ellipse([40, 22, -26, 36, 6, -32, 30, -10, 46][i], [-108, -152, -140, -122, -156, -122, -98, -130, -100][i], kind === 'noon' ? 11 : 4, kind === 'noon' ? 8 : 2.6, i, 0, 7));
+  if (!bare && !calm && kind !== 'noon') { const f = T * .09 % 1; P(leaf[0], () => g.ellipse(36 + f * 70 + 8 * Math.sin(f * 20), -105 + f * 110, 4, 2.4, f * 12, 0, 7)); }
+  g.restore(); return hy;
+}
+export function weather(W, H, T, kind, calm) {
+  if (kind === 'rain') L('rgba(225,238,245,.5)', 1.3, () => { for (let i = 0; i < W / 5; i++) { const x = rnd(i + 1, 3.7) * (W + 60) - 30, y = (rnd(i + 1, 9.1) * H + (calm ? 0 : T * 420)) % (H + 20) - 10; g.moveTo(x, y); g.lineTo(x - 3, y + 12); } });
+  if (kind === 'snow') P('#fff', () => { for (let i = 0; i < W / 6; i++) { const y = (rnd(i + 1, 9.1) * H + (calm ? 0 : T * (18 + i % 5 * 6))) % (H + 10) - 5, x = rnd(i + 1, 3.7) * W + (calm ? 0 : 9 * Math.sin(T + i)); g.moveTo(x + 2, y); g.arc(x, y, 1.2 + i % 3 * .7, 0, 7); } });
+}
