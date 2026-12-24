@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "chat-toys": {
+      "command": "node",
+      "args": ["dist/bundle/server.js"]
+    }
+  }
+}
