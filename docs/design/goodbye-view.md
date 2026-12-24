@@ -14,7 +14,7 @@ Today the funeral is a nice picture with plain text and buttons under it: steps 
 - The cemetery gets the shared parts (card layout, light, stones arriving while waiting) and the small changes under "Cemetery". It gets no new feature beyond those.
 - Text in "quotes" below is the exact wording shown to the person.
 
-## Card layout (designed)
+## Card layout (built)
 
 The whole toy is one rounded card (`#stage`, radius 14 px). Nothing is drawn on the chat's own background, so it looks the same in light and dark themes.
 
@@ -28,7 +28,7 @@ The whole toy is one rounded card (`#stage`, radius 14 px). Nothing is drawn on 
 - The height is worked out with the canvas's text measuring through `wrap` (see Interfaces), not by reading the page's layout, and is set on the caption block as a minimum. A caption that still turns out taller (a photo message, or the browser wrapping one line more) makes the block grow to fit; it does not shrink back.
 - While waiting, the caption block is 78 px. When the result arrives the band is measured and the card may grow once, downward. The scene keeps its height then, unless a maximum from the chat forces it to shrink.
 
-### Caption type (designed)
+### Caption type (built)
 
 | Text | Font | Size steps |
 | - | - | - |

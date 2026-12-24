@@ -17,7 +17,7 @@ Out of scope: a live run in Claude as a release gate (decision 4), chat messages
 | Slice | What | After | Tier | Parallel with | Status |
 |---|---|---|---|---|---|
 | 1 | Streaming and saving check in Claude | none | | 2, 3, 4 | to do |
-| 2 | One card with the words on the picture | none | | 1 | to do |
+| 2 | One card with the words on the picture | none | | 1 | Done (e775c7e) |
 | 3 | The staged ceremony and the moving light | 2 | | 1 | to do |
 | 4 | The big stone and the memorial card | 3 | | 1 | to do |
 | 5 | The scene draws itself while Claude writes | 1, 3 | | | to do |
