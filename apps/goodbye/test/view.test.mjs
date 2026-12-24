@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { server, page, wait, createCanvas, loadImage } from '../../../test/harness.mjs';
 import { RUNNERS, REPO, MEETING, CEMETERY } from '../samples.js';
+import { paintOn, wrap } from '../view/art.js';
 mkdirSync('dist/shots', { recursive: true });
 const client = await server(), { tools } = await client.listTools();
 const html = (await client.readResource({ uri: tools.find(t => t.name === 'hold_funeral')._meta.ui.resourceUri })).contents[0].text;
@@ -15,6 +16,7 @@ async function sheet(name, shots, cols = 3) { const w = shots[0].width, h = Math
 const button = (ui, t) => [...ui.win.document.querySelectorAll('#acts button')].find(b => b.textContent === t), focused = ui => ui.win.document.activeElement.textContent;
 // jsdom keeps the focus on a disabled button and browsers don't, so check that it is never really disabled
 const busy = (ui, t) => { const b = button(ui, t); assert.equal(b.disabled, false, `${t} would drop the focus`); assert.equal(b.getAttribute('aria-disabled'), 'true'); };
+const pixels = s => { const c = createCanvas(s.width, s.height).getContext('2d'); c.drawImage(s, 0, 0); return Buffer.from(c.getImageData(0, 0, s.width, s.height).data.buffer); };
 const until = async (f, ms = 12000) => { for (const t = Date.now(); Date.now() - t < ms; await wait(50)) if (f()) return; };
 async function full(name, f, o) {
   const ui = await open('hold_funeral', f, o), shots = []; assert.match(ui.first, /coat/); assert.ok(ui.text().startsWith(f.name)); await wait(2300); shots.push(await ui.shot());
@@ -26,7 +28,18 @@ async function full(name, f, o) {
   ui.press('Save the picture'); await wait(80); assert.match(ui.log.files[0].uri, /\.png$/); assert.ok(ui.log.files[0].blob.length > 1000);
   await sheet(name, shots); assert.deepEqual(ui.errors, []); console.log(`ok   ${name}: whole ceremony, ${ui.log.files[0].uri}`); return ui;
 }
+{
+  const kb = Buffer.byteLength(html) / 1024; assert.ok(kb <= 360, `the built view is ${kb.toFixed(0)} KB, over 360`); console.log(`ok   the built view is ${kb.toFixed(0)} KB`);
+  paintOn(createCanvas(10, 10).getContext('2d')); for (const f of [RUNNERS, REPO, MEETING]) { const n = wrap(f.name, 82, 13, 2, 8.5); assert.equal(n.cut, false, `${f.name} is cut on the box`); assert.ok(n.lines.length <= 2); }
+  const long = wrap('A very long name indeed, longer than any box could ever hold', 82, 13, 2, 8.5); assert.ok(long.cut && long.px === 8.5 && long.lines.length === 2 && long.lines[1].endsWith('…')); console.log('ok   sample names fit on the box');
+}
 await Promise.all([
+  (async () => { const tall = async f => { const ui = await open('hold_funeral', f, { w: 320 }), $ = ui.$; assert.ok($('stage').contains($('band')) && $('band').contains($('say')) && $('band').contains($('acts')), 'the words and buttons belong on the picture');
+      ui.press('Begin'); const seen = f.eulogy.map((l, i) => { assert.equal(ui.text(), l); const h = $('stage').style.height, say = $('say').style.minHeight; assert.equal(parseFloat(h), 290 + parseFloat(say) + 62); ui.press(i < f.eulogy.length - 1 ? 'Go on' : 'Close the lid'); return h; }); assert.equal(new Set(seen).size, 1, `the card changes height: ${seen}`); assert.deepEqual(ui.errors, []); return parseFloat(seen[0]); };
+    const short = await tall(REPO), long = await tall({ ...REPO, eulogy: ['Short.', 'It had one more thing to say. '.repeat(6).trim(), 'Short again.'] }); assert.ok(long > short, `a long line needs a taller card, ${long} and ${short}`); console.log(`ok   one card height for the whole eulogy, ${short} and ${long} px`); })(),
+  (async () => { const [ok, bad] = await Promise.all([1, 2].map(() => open('hold_funeral', RUNNERS, { reduced: true }))); let clipped = false, failed = 0;
+    bad.win.trap = k => { if (k === 'clip') clipped = true; return clipped && k === 'fill' && !!++failed; }; ok.press('Begin'); bad.press('Begin'); await wait(120); assert.ok(failed, 'no paint failed'); assert.ok(!pixels(await ok.shot()).equals(pixels(await bad.shot()))); bad.win.trap = null;
+    ok.press('Go on'); bad.press('Go on'); await wait(120); assert.ok(pixels(await ok.shot()).equals(pixels(await bad.shot())), 'the paint after a failed one is wrong'); bad.win.trap = k => k === 'fill'; bad.win.ro.forEach(r => r.f()); bad.win.trap = null; bad.win.ro.forEach(r => r.f()); assert.ok(pixels(await ok.shot()).equals(pixels(await bad.shot()))); assert.deepEqual([ok.errors.length, bad.errors.length], [0, 1], 'a failed paint is reported once'); assert.match(bad.errors[0], /a paint that fails/); console.log('ok   a paint that fails is skipped, and the next one is right'); })(),
   full('shoes', RUNNERS, { rub: true }).then(async ui => {
     const again = await open('hold_funeral', RUNNERS, { context: { viewState: ui.log.state } }); assert.ok(again.text().startsWith(RUNNERS.epitaph), 'reopened chat should show the stone'); again.press('Hold it again'); assert.deepEqual(again.buttons(), ['Use a photo', 'Begin']); console.log('ok   a reopened chat still shows the headstone');
   }),

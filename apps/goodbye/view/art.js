@@ -79,10 +79,29 @@ export function fit(t, x, y, w, px, min = 6) {
   let s = [...t]; while (g.measureText(s.join('')).width > w && s.length > 2) s = s.slice(0, -1);
   g.fillText(s.length < [...t].length ? s.join('').trimEnd() + '…' : t, x, y);
 }
-export function lines(t, w, px, max) {
-  font(px); const out = ['']; let gap = '';
+const wide = (t, w) => g.measureText(t).width > w;
+/** Breaks a text into lines in the font that is set. Past `max` lines the rest stays on the last one. `chop` also breaks a word that is wider than a line. */
+function pour(t, w, max, chop) {
+  const out = ['']; let gap = '';
   // names such as novel_draft_FINAL may break after their joins as well as at spaces
-  for (const q of t.replace(/([_./-])(?=\S)/g, '$1\u200b').split(/(\s+|\u200b)/)) { if (!q.trim() || q === '\u200b') { gap = q === '\u200b' ? '' : ' '; continue; } const a = out[out.length - 1]; if (a && g.measureText(a + gap + q).width > w && out.length < max) out.push(q); else out[out.length - 1] = a ? a + gap + q : q; } return out;
+  for (const q of t.replace(/([_./-])(?=\S)/g, '$1\u200b').split(/(\s+|\u200b)/)) {
+    if (!q.trim() || q === '\u200b') { gap = q === '\u200b' ? '' : ' '; continue; }
+    const a = out[out.length - 1]; if (a && wide(a + gap + q, w) && out.length < max) out.push(q); else out[out.length - 1] = a ? a + gap + q : q;
+    while (chop && wide(out[out.length - 1], w)) { const s = [...out[out.length - 1]]; let n = s.length - 1; while (n > 1 && wide(s.slice(0, n).join(''), w)) n--; if (n < 1) break; out.splice(-1, 1, s.slice(0, n).join(''), s.slice(n).join('')); }
+  }
+  return out;
+}
+export function lines(t, w, px, max) { font(px); return pour(t, w, max); }
+/** Fits a text into `maxLines` lines: first it wraps, then it shrinks from `px` to `minPx`, and only then is it cut with "…". `face` is a weight and a family. */
+export function wrap(text, width, px, maxLines, minPx, face = '600 Grenze') {
+  const [weight, ...family] = face.split(' ');
+  for (;; px = Math.max(minPx, px - .5)) {
+    g.font = `${weight} ${px}px "${family.join(' ')}", Grenze, Georgia, serif`; const last = px <= minPx, ls = pour(text, width, Infinity, last);
+    if (ls.length <= maxLines && !ls.some(l => wide(l, width))) return { lines: ls, px, cut: false };
+    if (!last) continue;
+    const kept = ls.slice(0, maxLines), end = [...kept[kept.length - 1]]; while (end.length > 1 && wide(end.join('').trimEnd() + '…', width)) end.pop();
+    kept[kept.length - 1] = end.join('').trimEnd() + '…'; return { lines: kept, px, cut: true };
+  }
 }
 export function slab(v, x, y, s, t = 0) {
   g.save(); g.translate(x, y); g.scale(s, s);
@@ -104,11 +123,11 @@ export function flower(x, y, k, s = 1) {
 
 /* ---------- the hill, in five kinds of weather ---------- */
 const SKY = {
-  dusk: { sky: ['#3b1f4a', '#8a3560', '#e8694f', '#ffb36b'], sun: '#ffe2a8', far: ['#b84a62', '#7d3560', '#66294f'], hill: ['#6d6a3f', '#33402f'], rim: 'rgba(255,200,130,.55)', cloud: 'rgba(255,196,150,.38)', stars: 1 },
-  rain: { sky: ['#39465c', '#566880', '#7f93a3', '#a9b8bd'], sun: 'rgba(225,235,235,.35)', far: ['#6d8090', '#526577', '#3d4f62'], hill: ['#5a7355', '#2d4038'], rim: 'rgba(210,230,220,.4)', cloud: 'rgba(48,60,80,.5)', stars: 0 },
-  night: { sky: ['#0e1433', '#1f2a5c', '#3c4684', '#6a6ba6'], sun: '#f4efd6', far: ['#39407a', '#2a2f61', '#1e2249'], hill: ['#33506a', '#142436'], rim: 'rgba(180,200,255,.45)', cloud: 'rgba(120,130,190,.28)', stars: 1.6 },
-  snow: { sky: ['#6f86b8', '#9aaed2', '#c8d3e6', '#f3e4e4'], sun: '#fff4dc', far: ['#a9b9d6', '#8d9fc4', '#6c80aa'], hill: ['#f4f7fc', '#b6c6e0'], rim: '#fff', cloud: 'rgba(255,255,255,.6)', stars: 0 },
-  noon: { sky: ['#3f9fd6', '#74bfe6', '#a9dcf0', '#e9f6ec'], sun: '#fff0a8', far: ['#8cc4b4', '#64a78f', '#478a70'], hill: ['#8cbf4f', '#4a8a3f'], rim: 'rgba(255,255,210,.7)', cloud: 'rgba(255,255,255,.85)', stars: 0 },
+  dusk: { bank: '#21142b', sky: ['#3b1f4a', '#8a3560', '#e8694f', '#ffb36b'], sun: '#ffe2a8', far: ['#b84a62', '#7d3560', '#66294f'], hill: ['#6d6a3f', '#33402f'], rim: 'rgba(255,200,130,.55)', cloud: 'rgba(255,196,150,.38)', stars: 1 },
+  rain: { bank: '#1b2530', sky: ['#39465c', '#566880', '#7f93a3', '#a9b8bd'], sun: 'rgba(225,235,235,.35)', far: ['#6d8090', '#526577', '#3d4f62'], hill: ['#5a7355', '#2d4038'], rim: 'rgba(210,230,220,.4)', cloud: 'rgba(48,60,80,.5)', stars: 0 },
+  night: { bank: '#0a0f24', sky: ['#0e1433', '#1f2a5c', '#3c4684', '#6a6ba6'], sun: '#f4efd6', far: ['#39407a', '#2a2f61', '#1e2249'], hill: ['#33506a', '#142436'], rim: 'rgba(180,200,255,.45)', cloud: 'rgba(120,130,190,.28)', stars: 1.6 },
+  snow: { bank: '#2b3757', sky: ['#6f86b8', '#9aaed2', '#c8d3e6', '#f3e4e4'], sun: '#fff4dc', far: ['#a9b9d6', '#8d9fc4', '#6c80aa'], hill: ['#f4f7fc', '#b6c6e0'], rim: '#fff', cloud: 'rgba(255,255,255,.6)', stars: 0 },
+  noon: { bank: '#1d3a2a', sky: ['#3f9fd6', '#74bfe6', '#a9dcf0', '#e9f6ec'], sun: '#fff0a8', far: ['#8cc4b4', '#64a78f', '#478a70'], hill: ['#8cbf4f', '#4a8a3f'], rim: 'rgba(255,255,210,.7)', cloud: 'rgba(255,255,255,.85)', stars: 0 },
 };
 const rnd = (i, k) => Math.abs(Math.sin(i * k) * 9375.7) % 1;
 export function hill(W, H, base, T, kind, calm, bareHill) {
@@ -131,6 +150,12 @@ export function hill(W, H, base, T, kind, calm, bareHill) {
   if (!bare) for (let i = 0; i < 9; i++) P(leaf[i % 2], () => g.ellipse([40, 22, -26, 36, 6, -32, 30, -10, 46][i], [-108, -152, -140, -122, -156, -122, -98, -130, -100][i], kind === 'noon' ? 11 : 4, kind === 'noon' ? 8 : 2.6, i, 0, 7));
   if (!bare && !calm && kind !== 'noon') { const f = T * .09 % 1; P(leaf[0], () => g.ellipse(36 + f * 70 + 8 * Math.sin(f * 20), -105 + f * 110, 4, 2.4, f * 12, 0, 7)); }
   g.restore(); return hy;
+}
+/** The dark slope in front, from `top` down to `H`, that the words and buttons sit on. Its edge and grass stay above `top`, so no gap shows. */
+export function bank(W, H, top, kind) {
+  const c = (SKY[kind] || SKY.dusk).bank, y = x => top - 4 + 2.5 * Math.sin(x * .021 + 1) + 1.2 * Math.sin(x * .057);
+  P(c, () => { g.moveTo(0, H); for (let x = 0; x <= W + 8; x += 8) g.lineTo(x, y(x)); g.lineTo(W + 8, H); });
+  L(c, 1.8, () => { for (let i = 0; i < W / 7; i++) { const x = i * 7 + rnd(i + 1, 12.99) * 6, h = 4 + rnd(i + 1, 78.2) * 6; g.moveTo(x, y(x) + 2); g.quadraticCurveTo(x, y(x) - h / 2, x + (rnd(i + 1, 3.7) - .5) * 7, y(x) - h); } });
 }
 export function weather(W, H, T, kind, calm) {
   if (kind === 'rain') L('rgba(225,238,245,.5)', 1.3, () => { for (let i = 0; i < W / 5; i++) { const x = rnd(i + 1, 3.7) * (W + 60) - 30, y = (rnd(i + 1, 9.1) * H + (calm ? 0 : T * 420)) % (H + 20) - 10; g.moveTo(x, y); g.lineTo(x - 3, y + 12); } });

@@ -4,11 +4,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 /*FONTS*/
-:root{color-scheme:light dark;--ink:var(--color-text-primary,light-dark(#141413,#faf9f5));--soft:var(--color-text-secondary,light-dark(#3d3d3a,#c2c0b6));--line:var(--color-border-primary,light-dark(#1f1e1d66,#dedcd166));--inv:var(--color-background-inverse,light-dark(#141413,#faf9f5));--oninv:var(--color-text-inverse,light-dark(#fff,#141413))}
+:root{color-scheme:light dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0;background:transparent}
-body{color:var(--ink);font:400 20px/1.3 Grenze,Georgia,serif;overflow:hidden}
+body{font:400 20px/1.3 Grenze,Georgia,serif;overflow:hidden}
 button{font:600 19px/1 Grenze,Georgia,serif;color:inherit;cursor:pointer;border:0;touch-action:manipulation}
 :focus-visible{outline:3px solid #c43c5c;outline-offset:2px}
 #app{display:flex;flex-direction:column;max-width:760px;margin:0 auto}
@@ -18,16 +18,23 @@ button{font:600 19px/1 Grenze,Georgia,serif;color:inherit;cursor:pointer;border:
 .corner{position:absolute;top:8px;right:8px;display:flex;gap:6px}
 .corner button{width:44px;height:44px;border-radius:50%;background:rgba(43,20,54,.5);color:#ffe9d2;display:grid;place-items:center;padding:0}
 .corner svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#say{min-height:78px;margin:0;padding:14px 4px 10px;font-size:23px;line-height:1.24;display:flex;flex-direction:column;justify-content:center;text-align:center;overflow-wrap:anywhere}
-#say small{font-size:17px;color:var(--soft);display:block;margin-top:2px}
-#acts{display:flex;gap:8px;justify-content:center;padding:0 2px 4px;min-height:50px}
-#acts button{min-height:46px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:none;flex:0 1 auto}
-#acts .go{background:var(--inv);color:var(--oninv);border-color:transparent;min-width:150px}
+#band{position:absolute;left:0;right:0;bottom:0;color:#ffe9d2}
+#band :focus-visible{outline-color:#ffe9d2}
+#say{min-height:78px;max-width:672px;margin:0 auto;padding:14px 16px 8px;font-size:var(--text,23px);line-height:1.24;display:flex;flex-direction:column;justify-content:center;text-align:center;overflow-wrap:anywhere}
+#say.big{font:600 var(--big,28px)/1.1 "Grenze Gotisch",Grenze,Georgia,serif}
+#say small{font:400 17px/1.24 Grenze,Georgia,serif;color:#e9cdbb;margin-top:2px}
+#say>*{animation:say .24s ease-out}
+#say.still>*{animation:none}
+@keyframes say{from{opacity:0;transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){#say>*{animation:none}}
+#acts{display:flex;gap:8px;justify-content:center;padding:4px 6px 12px;min-height:62px}
+#acts button{min-height:46px;padding:0 18px;border-radius:12px;border:1px solid rgba(255,233,210,.45);background:none;flex:0 1 auto}
+#acts .go{background:#ffe9d2;color:#2b1436;border-color:transparent;min-width:150px}
 #file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .full #app{height:100dvh;max-width:none}
 .full #stage{flex:1 1 0;height:auto;min-height:160px;border-radius:0}
-.full #say,.full #acts{width:100%;max-width:760px;margin:0 auto}
-body{background:light-dark(#fff,#262624);overflow:auto;padding:12px 12px 24px}
+:root{--ink:var(--color-text-primary,light-dark(#141413,#faf9f5));--soft:var(--color-text-secondary,light-dark(#3d3d3a,#c2c0b6));--line:var(--color-border-primary,light-dark(#1f1e1d66,#dedcd166));--inv:var(--color-background-inverse,light-dark(#141413,#faf9f5));--oninv:var(--color-text-inverse,light-dark(#fff,#141413))}
+body{color:var(--ink);background:light-dark(#fff,#262624);overflow:auto;padding:12px 12px 24px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 h1{font:600 32px/1 "Grenze Gotisch",Grenze,Georgia,serif;margin:4px auto 10px;max-width:760px}
 #row{display:flex;gap:8px;overflow-x:auto;max-width:760px;margin:0 auto 12px;padding:3px;scrollbar-width:none}
@@ -36,7 +43,8 @@ h1{font:600 32px/1 "Grenze Gotisch",Grenze,Georgia,serif;margin:4px auto 10px;ma
 #note{margin:10px 0 0;text-align:center;font-size:17px;color:var(--soft)}
 </style></head><body>
 <h1>A proper goodbye</h1><div id="row"></div>
-<div id="app"><div id="stage"><canvas id="c" role="img" aria-label="A hill at dusk"></canvas><div class="corner"><button id="mute" aria-label="Turn sound off"></button><button id="full" aria-label="Full screen" hidden></button></div></div>
-<p id="say" aria-live="polite"></p><div id="acts"></div><input id="file" type="file" accept="image/*" tabindex="-1" aria-label="Choose a photo"></div>
+<div id="app"><div id="stage"><canvas id="c" role="img" aria-label="A hill at dusk"></canvas><div class="corner"><button id="mute" aria-label="Turn sound off"></button><button id="full" aria-label="Full screen" hidden></button></div>
+<div id="band"><p id="say" aria-live="polite"></p><div id="acts"></div></div></div>
+<input id="file" type="file" accept="image/*" tabindex="-1" aria-label="Choose a photo"></div>
 <!--SCRIPT-->
 </body></html>
