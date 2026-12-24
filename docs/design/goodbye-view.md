@@ -1,9 +1,9 @@
 # A proper goodbye: the staged ceremony
 
 Status: designed
-Code: `apps/goodbye/view/` (`index.html`, `preview.html`, `preview.js`, `scene.js`, `art.js`, and two small changes in `main.js`), `apps/goodbye/test/view.test.mjs`. Not touched: `apps/goodbye/app.js`, `apps/goodbye/funeral.js`, `kit/`, `src/`.
+Code: `apps/goodbye/view/` (`index.html`, `preview.html`, `scene.js`, `art.js`), `apps/goodbye/test/view.test.mjs`. Not touched: `apps/goodbye/app.js`, `apps/goodbye/funeral.js`, `kit/`, `src/`.
 
-Today the funeral is a nice picture with plain text and buttons under it: steps cut hard from one to the next, the light never changes, the epitaph is not on the stone, and the wait while Claude writes shows almost nothing. This design turns it into one card that plays like a short film: the words sit on the picture, each step flows into the next, the sky moves through the ceremony, the stone carries the epitaph, the saved picture is a designed card, and the scene builds itself while Claude is still writing. It changes nothing about what Claude sends and adds nothing the toy can do outside its own window.
+Today the funeral is a nice picture with plain text and buttons under it: steps cut hard from one to the next, the light never changes, and the epitaph is not on the stone. This design turns it into one card that plays like a short film: the words sit on the picture, each step flows into the next, the sky moves through the ceremony, the stone carries the epitaph, and the saved picture is a designed card. A scene that builds itself while Claude is still writing is designed too, but postponed (decision 15). It changes nothing about what Claude sends and adds nothing the toy can do outside its own window.
 
 ## Assumptions
 
@@ -11,7 +11,7 @@ Today the funeral is a nice picture with plain text and buttons under it: steps 
 - Fonts stay Grenze and Grenze Gotisch. No new font, image or dependency.
 - Sound stays on by default with the mute button, as today.
 - The inline funeral card may be 12 px taller than today's toy: 430 to 540 px against 418 to 528 px, before a long caption grows it.
-- The cemetery gets the shared parts (card layout, light, stones arriving while waiting) and the small changes under "Cemetery". It gets no new feature beyond those.
+- The cemetery gets the shared parts (card layout, light) and the small changes under "Cemetery". It gets no new feature beyond those.
 - Text in "quotes" below is the exact wording shown to the person.
 
 ## Card layout (built)
@@ -113,7 +113,9 @@ At the end the stone is 150 x 200 scene units, standing at the grave. From the t
 - A photo the person added appears in the oval, as it does in today's saved picture. The speech bubble is left out, as today.
 - The file name rule and the "Saved" / "Not saved" button text stay as today.
 
-## While Claude is writing (designed)
+## While Claude is writing (postponed)
+
+Not in the first version: Claude Desktop sends nothing while Claude writes, so nobody there would see it (decision 15, `goodbye-view-streaming.md`). Until it is built, the wait looks and behaves as it does today. The design is kept as approved, for when a chat app sends partial input.
 
 `preparing(args, complete)` is called with whatever part of the input has arrived; `complete` is true when it is the whole input (`main.js` passes it from `ontoolinput`). Each call carries a full snapshot, and the scene shows the latest one.
 
@@ -152,7 +154,7 @@ Partial input is only stored when it arrives; painting happens at most once per 
 - Built view size: at most 360 KB (313 KB today). Past it, the build's test fails.
 - Things in motion at once: 90 clods (today's), 24 dust puffs, 40 + 4 flowers. Past a limit, new ones are not made.
 - Narrowest supported card: 280 px. Narrower may clip.
-- `funeral.js` is the one home of the input limits; `clean` repeats all of them. The ones the layout in this design relies on: eulogy line 180 characters, 6 lines; epitaph 90; name and title 48; dates 14; 40 shapes; 4 mourners; 24 graves. One item past a list limit is dropped; one character past a text limit is cut.
+- `funeral.js` is the one home of the input limits; `clean` (postponed) repeats all of them. The ones the layout in this design relies on: eulogy line 180 characters, 6 lines; epitaph 90; name and title 48; dates 14; 40 shapes; 4 mourners; 24 graves. One item past a list limit is dropped; one character past a text limit is cut.
 - A paint error never escapes the scene. Painting is guarded wherever it is called (the frame loop, a resize, a layout change), and a guarded paint that fails puts the canvas state back as it found it.
 - No network, no new host call, no chat message. The only things sent out stay as today: the finish note to Claude, the saved view state, the saved picture.
 
@@ -163,19 +165,19 @@ Unchanged. The saved view state stays `{ v: 1, step: 'done', flowers: [{ x, y, k
 ## Interfaces (designed)
 
 - Page ids kept: `#app`, `#stage`, `#c`, `#say`, `#acts`, `#mute`, `#full`, `#file`. New: `#band`. `#say` and `#acts` move inside `#stage`. `preview.html` repeats the styles of `index.html` and changes with it.
-- `start(host)` in `scene.js` returns the same object, plus `card()`, which returns the 1080 x 1350 canvas. `preparing` gains its second argument, `complete`. `host` is unchanged.
-- `clean(args)` is exported from `scene.js`. It returns a new object and never throws.
-- `main.js`, two changes: `ontoolinput` calls `scene.preparing(p.arguments, true)`; and each call held back until the view is connected is run on its own, so one that fails cannot stop the ones behind it.
-- `preview.js` gains a fifth sample button, "Being written", which replays the repo sample through `preparing` as growing snapshots over 4 s and then shows it.
+- `start(host)` in `scene.js` returns the same object, plus `card()`, which returns the 1080 x 1350 canvas. Postponed: `preparing` gains its second argument, `complete`. `host` is unchanged.
+- Postponed: `clean(args)` is exported from `scene.js`. It returns a new object and never throws.
+- Postponed: `main.js`, two changes: `ontoolinput` calls `scene.preparing(p.arguments, true)`; and each call held back until the view is connected is run on its own, so one that fails cannot stop the ones behind it.
+- Postponed: `preview.js` gains a fifth sample button, "Being written", which replays the repo sample through `preparing` as growing snapshots over 4 s and then shows it.
 - `art.js` gains: `light(kind, day)` (the blended colours), a `day` argument on `hill`, `bank(W, H, top, kind)`, `stone(v, x, y, opts)` (the big stone), and `wrap(text, width, px, maxLines, minPx, face)` returning `{ lines, px, cut }`, which the captions, the box and the big stone use and tests can call. `face` is the weight and family to measure in, such as `'600 Grenze Gotisch'`; left out, it is `'600 Grenze'`.
 
 ## Failure handling (designed)
 
 | What goes wrong | What the person sees | State and retry |
 | - | - | - |
-| Partial input is missing, malformed or hostile | Bad parts are dropped by `clean`; with none at all, the pulsing light until the result, then mourners walk in as today | Nothing thrown; the result replaces everything |
+| Postponed: partial input is missing, malformed or hostile | Bad parts are dropped by `clean`; with none at all, the pulsing light until the result, then mourners walk in as today | Nothing thrown; the result replaces everything |
 | Painting throws, for any reason, from the frame loop or a resize | That paint is skipped | The next frame is still scheduled and the canvas state is restored, so a later valid result paints normally |
-| The call fails or is cancelled while waiting | Today's messages; anything drawn while waiting is cleared; later partial input is ignored | Asking again opens a new card |
+| The call fails or is cancelled while waiting | Today's messages. Postponed: anything drawn while waiting is cleared; later partial input is ignored | Asking again opens a new card |
 | The card cannot be made or the chat refuses the file | "Not saved", button usable again | Safe to press again. If the chat reports success but the person closed its save dialog, the button says "Saved"; that case cannot be told apart |
 | No sound or no vibration on the device | Silent | None |
 | Fonts arrive late | The band is measured again once, when fonts are ready | Card height may change once |
@@ -185,26 +187,26 @@ Unchanged. The saved view state stays `{ v: 1, step: 'done', flowers: [{ x, y, k
 
 The gate is two parts, both needed for the first version.
 
-**Automated: every existing case in `view.test.mjs` still passes, plus 12 new ones.** One existing case is rewritten: "an early save shows the whole stone" compares an early saved card with a late saved card, since the card is no longer a copy of the screen.
+**Automated: every existing case in `view.test.mjs` still passes, plus 9 new ones.** Tests 6, 7 and 8 belong to live drawing and are postponed with it; the numbers are kept. One existing case is rewritten: "an early save shows the whole stone" compares an early saved card with a late saved card, since the card is no longer a copy of the screen.
 
 1. `#say` and `#acts` are inside `#stage`.
 2. At 320 px wide, the card height is the same at every eulogy line of the repo sample.
 3. `wrap` reports `cut: false` for the names of the three funeral samples, on the box and on the big stone.
 4. The sky pixel at the top left differs between the arrival and stone screenshots of the dusk sample.
 5. Without reduced motion, pressing every button in order with no waits between presses (except the two busy steps) reaches the stone with no errors.
-6. A partial input with three shapes in three colours shows the first two colours and not the third; the full input shows all three.
-7. The departed's position is the same within 2 px just before and just after the result arrives.
-8. Hostile partial inputs raise no errors and show no "[object Object]": `null`, wrong types, a `shapes` that is a string or `{ length: 1 }`, a grave whose name is a number (2 graves in, 1 stone reading "It" while waiting), 500 shapes (39 painted while waiting), a title that is an object, `status: "__proto__"`, `look: "constructor"`, a `born` of 100,000 characters, a stroke width of 5000, and `name` with `title` together (cemetery layout). The same inputs sent before the view connects do not stop a valid result behind them. A valid result sent afterwards still paints the arrival. A partial input sent after a cancel leaves "Called off. Nobody was buried." on screen. `clean` returns the largest valid funeral and the 24-grave cemetery unchanged.
+6. (Postponed) A partial input with three shapes in three colours shows the first two colours and not the third; the full input shows all three.
+7. (Postponed) The departed's position is the same within 2 px just before and just after the result arrives.
+8. (Postponed) Hostile partial inputs raise no errors and show no "[object Object]": `null`, wrong types, a `shapes` that is a string or `{ length: 1 }`, a grave whose name is a number (2 graves in, 1 stone reading "It" while waiting), 500 shapes (39 painted while waiting), a title that is an object, `status: "__proto__"`, `look: "constructor"`, a `born` of 100,000 characters, a stroke width of 5000, and `name` with `title` together (cemetery layout). The same inputs sent before the view connects do not stop a valid result behind them. A valid result sent afterwards still paints the arrival. A partial input sent after a cancel leaves "Called off. Nobody was buried." on screen. `clean` returns the largest valid funeral and the 24-grave cemetery unchanged.
 9. The saved PNG is 1080 x 1350 and holds stone-grey pixels.
 10. "Leave a flower" pressed once, then "Raise the stone": Claude is told "left 1 flower".
 11. The built view is at most 360 KB.
 12. With reduced motion, screenshots 50 ms after "Lower the box" and "Raise the stone" equal those 2 s later.
 
-**Review by the user: 45 new screens next to 40 old ones.** Test screenshots hold only the canvas, so review screens are taken from `dist/goodbye-preview.html` in a real browser at 375 and 760 px wide: 3 funeral samples x 6 steps and the cemetery at 7 and 24 graves (40 screens, also taken from commit `7b30489` as the "before" set), plus 2 waiting screens from the "Being written" button. The 3 memorial cards are the files the test run saves, written to `dist/shots/card-<sample>.png`. The user approves them or names what to change.
+**Review by the user: 43 new screens next to 40 old ones.** Test screenshots hold only the canvas, so review screens are taken from `dist/goodbye-preview.html` in a real browser at 375 and 760 px wide: 3 funeral samples x 6 steps and the cemetery at 7 and 24 graves (40 screens, also taken from commit `7b30489` as the "before" set). The other 3 are the memorial cards: the files the test run saves, written to `dist/shots/card-<sample>.png`. The user approves them or names what to change.
 
 ## Decisions
 
-1. **The first version includes all four parts: staged ceremony, words in the scene, engraved keepsake, live drawing.** Chosen by the user. Rejected: shipping live drawing later, although how the chat streams input is not yet observed (see Open questions). Approved by the user 2026-12-24.
+1. **The first version includes all four parts: staged ceremony, words in the scene, engraved keepsake, live drawing.** Chosen by the user. Rejected: shipping live drawing later, although how the chat streams input is not yet observed. Approved by the user 2026-12-24. Live drawing was later postponed by decision 15.
 2. **Keep the flat storybook look and deepen it with light, shadow, depth and motion.** Lowest risk; all 14 ready-made drawings and Claude's own drawings keep working. Rejected: a paper-diorama restyle; leaving the art alone. Approved by the user 2026-12-24.
 3. **Show only: the scene never sends a chat message.** Keeps the promise that the toy only shows a scene. Rejected: labelled buttons that post in the person's name. Approved by the user 2026-12-24.
 4. **Done means tests pass and the user approves the screens.** Rejected: also requiring a live run in Claude; tests alone. Approved by the user 2026-12-24.
@@ -218,14 +220,18 @@ The gate is two parts, both needed for the first version.
 12. **A press finishes the running animation and then acts; it is never dropped.** Rejected: locking buttons during transitions. Assumed first (the tests already press faster than any animation); approved by the user 2026-12-24.
 13. **Partial input is cleaned by a hand-written `clean` in the view, which repeats the limits of `funeral.js` and repairs instead of rejecting.** Partial input never passed the schema, and one bad value could otherwise stop the picture for good. Rejected: running the zod schema in the view, which would add the whole library to a 313 KB page and rejects incomplete input outright. Assumed first (a safety rule; test 8 holds the two copies of the limits together); approved by the user 2026-12-24.
 14. **A cemetery's sky does not move: its `day` stays 0.** A cemetery has no steps to show progress through, and it keeps the sky it has today. Rejected: a later time of day for a sadder mood, which would change every existing cemetery's look. Approved by the user 2026-12-24.
+15. **Live drawing is postponed; the first version has the other three parts.** Claude Desktop sent no partial input in either test run and gave the scene everything at once, 0.1 s after it started, so the code would never be seen there. Decisions 9 and 13 stay approved and apply when it is built. Rejected: building all of it for other chat apps, none of which was tried; building only the pulsing light, which would show for 0.1 s. Approved by the user 2026-12-24.
 
 ## Open questions
 
-- **Does the chat app send partial input for nested lists (`drawing.shapes`, `mourners`, `graves`) as they grow, and how often?** Not observed; the SDK only documents that partial arguments exist. If it sends none, "While Claude is writing" falls back to the pulsing light and the rest is unaffected. Cheapest run to settle it: a packed build that shows a count of partial inputs and the longest `shapes` list seen, installed in Claude Desktop, one funeral asked for with a drawing. Recommendation: run it before building that section.
-- **Does the chat's file saving accept the card?** Today's saved picture is about the same weight, but saving has only been tried in tests. The same run settles it.
+None open. Both were settled by the test run of 2026-12-24 in Claude Desktop (`goodbye-view-streaming.md`):
+
+- **Does the chat app send partial input for nested lists as they grow, and how often?** Claude Desktop sends none. Other chat apps were not tried; one that does send it is the reason to take up "While Claude is writing" again.
+- **Does the chat's file saving accept the card?** Yes. A 1080 x 1350 picture of about 596 KB was saved whole, and a cancelled save was reported as not saved.
 
 ## Changes
 
 - Change 1, 2026-12-24: initial design, approved by the user on 2026-12-24, with decisions 5 to 13 confirmed.
 - Change 2, 2026-12-24: four fixes found while slicing: `wrap` takes a font (Interfaces); `day` is 0 in a cemetery and while waiting (Light, decision 14); cemetery stones may move closer when the chat limits the height (While Claude is writing); two changes in `main.js`, not one (Code line). Approved by the user on 2026-12-24.
 - Change 3, 2026-12-24: a cemetery keeps today's sun, moon and stars (Light), because the table's first values contradicted decision 14. Found in slice 3. Approved by the user on 2026-12-24.
+- Change 4, 2026-12-24: live drawing is postponed (decision 15) and both open questions are answered, after the test run in Claude Desktop. The parts it touched are marked postponed; the review set is 43 new screens and there are 9 new tests. Approved by the user on 2026-12-24.

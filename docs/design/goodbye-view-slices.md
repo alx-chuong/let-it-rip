@@ -1,10 +1,10 @@
 # A proper goodbye: the staged ceremony slices
 
-Source: `docs/design/goodbye-view.md` (approved, up to change 3, 2026-12-24). A task that says `Goal: slice <id>` is one of these.
-Out of scope: a live run in Claude as a release gate (decision 4), chat messages from the scene (decision 3), background sound (decision 10), any change to the tools, their input or the saved state (decision 11). Slice 1 does run in Claude, but as an experiment, not a gate.
+Source: `docs/design/goodbye-view.md` (approved, up to change 4, 2026-12-24). A task that says `Goal: slice <id>` is one of these.
+Out of scope: a live run in Claude as a release gate (decision 4), chat messages from the scene (decision 3), background sound (decision 10), any change to the tools, their input or the saved state (decision 11), live drawing while Claude writes (decision 15). Slice 1 does run in Claude, but as an experiment, not a gate.
 
 ## How to work a slice
-- **Read only:** this section, the table, and your slice's entry, then the sections and decisions the entry lists. A section `design: <heading>` is in `docs/design/goodbye-view.md` and runs to the next heading of the same or higher level; ignore a trailing "(designed)" or "(built)". `design: <heading>, the <name> bullet` (or row, or test) is that item only. `<code file>` (`<name>`) is that function or block. Find a decision by searching for `<number>. **` under Decisions. Not other slices, not the whole design.
+- **Read only:** this section, the table, and your slice's entry, then the sections and decisions the entry lists. A section `design: <heading>` is in `docs/design/goodbye-view.md` and runs to the next heading of the same or higher level; ignore a trailing "(designed)", "(built)" or "(postponed)"; do not build what is marked postponed. `design: <heading>, the <name> bullet` (or row, or test) is that item only. `<code file>` (`<name>`) is that function or block. Find a decision by searching for `<number>. **` under Decisions. Not other slices, not the whole design.
 - **Follow one hop:** if what you read cites something you need, read that one citation. Report what the entry was missing, so it can be added.
 - **Before starting:** the design and this file are committed on the branch you start from; every slice in your row's **After** is `Done`; every decision your entry lists is approved. If not, or if your row says blocked, stop and say why.
 - **Ask first:** any change to the design beyond its status tags; building a different shape than a section says; any new dependency; installing anything in Claude Desktop; pushing, opening a PR or merging. If the design and the code disagree, stop and ask.
@@ -16,18 +16,18 @@ Out of scope: a live run in Claude as a release gate (decision 4), chat messages
 
 | Slice | What | After | Tier | Parallel with | Status |
 |---|---|---|---|---|---|
-| 1 | Streaming and saving check in Claude | none | | 2, 3, 4 | to do |
+| 1 | Streaming and saving check in Claude | none | | 2, 3, 4 | Done (af85e42) |
 | 2 | One card with the words on the picture | none | | 1 | Done (e775c7e) |
 | 3 | The staged ceremony and the moving light | 2 | | 1 | Done (28a3eba) |
 | 4 | The big stone and the memorial card | 3 | | 1 | to do |
-| 5 | The scene draws itself while Claude writes | 1, 3 | | | to do |
-| 6 | Cemetery stones and the review set | 4, 5 | | | to do |
+| 5 | The scene draws itself while Claude writes | 1, 3 | | | postponed (decision 15) |
+| 6 | Cemetery stones and the review set | 4 | | | to do |
 
-Start with slice 1. It needs the user to install a test build, so slice 2 can go ahead while it waits.
+Slice 5 is postponed: do not build it. Slice 6 follows slice 4 directly.
 
 ## Design findings
 
-None open. The four found while slicing were settled by change 2 of the design, and the one found in slice 3, the sky over a cemetery, by change 3.
+None open. The four found while slicing were settled by change 2 of the design, the one found in slice 3, the sky over a cemetery, by change 3, and the answers from slice 1 by change 4.
 
 ## Slices
 
@@ -64,6 +64,7 @@ None open. The four found while slicing were settled by change 2 of the design, 
 - **Not in this slice:** the cemetery's small stones, which stay as `slab` (6).
 
 ### 5. The scene draws itself while Claude writes
+- **Postponed** (decision 15): Claude Desktop sends no partial input. The entry is kept for a chat app that does.
 - **Builds:** `clean(args)`, exported from `scene.js`; `preparing(args, complete)` and the whole waiting scene for funerals and cemeteries; a hand-over to the result with nothing restarting or moving; the two `main.js` changes; the "Being written" button in `preview.js`.
 - **Read:** design: While Claude is writing; Rules and limits, the "`funeral.js` is the one home" bullet; Interfaces, the "`start(host)`", "`clean(args)`", "`main.js`" and "`preview.js`" bullets; Failure handling, the "Partial input" and "call fails" rows; Light, the `day` paragraph. `docs/design/goodbye-view-streaming.md` (whole file, from slice 1). `apps/goodbye/funeral.js` (whole file). `apps/goodbye/years.js`. `apps/goodbye/view/main.js` (whole file). `apps/goodbye/view/preview.js`. `apps/goodbye/view/scene.js` (`plots`, `crowd`, `draw`, `layout`, and the returned object). `apps/goodbye/view/art.js` (`own`, `thing`, `slab`).
 - **Decisions:** 9, 13.
@@ -73,9 +74,9 @@ None open. The four found while slicing were settled by change 2 of the design, 
 - **Not in this slice:** new cemetery stone shapes (6); waiting stones use today's `slab`.
 
 ### 6. Cemetery stones and the review set
-- **Builds:** three stone shapes with a fixed lean and height for each grave's position; the lantern glow, lift and 1.08 size; left and right arrow keys; then the review set of 45 new and 40 old screens, put in front of the user.
+- **Builds:** three stone shapes with a fixed lean and height for each grave's position; the lantern glow, lift and 1.08 size; left and right arrow keys; then the review set of 43 new and 40 old screens, put in front of the user.
 - **Read:** design: Cemetery; Tests, the "Review by the user" paragraph; Reduced motion. `apps/goodbye/view/scene.js` (`visit`, `plots`, the cemetery part of `draw`, the `pointerdown` handler). `apps/goodbye/view/art.js` (`slab`). `apps/goodbye/view/preview.js`. `apps/goodbye/samples.js` (`CEMETERY`).
 - **Decisions:** 4.
-- **Done when:** a test shows that the arrow keys move the chosen grave and that one grave's stone looks the same before and after visiting others; a waiting cemetery still passes tests 6 to 8; all automated tests pass; the user has approved the 45 screens or their changes are made; every section tag and the design's Status line read `built`.
+- **Done when:** a test shows that the arrow keys move the chosen grave and that one grave's stone looks the same before and after visiting others; all automated tests pass; the user has approved the 43 screens or their changes are made; every section tag except the postponed one, and the design's Status line, read `built`.
 - **Open inside this slice:** the preview has no 24-grave cemetery, in either version. Recommended: add one to both only while taking screens (repeat the 7 graves, as the existing test does), and do not commit it. Take the old screens from a separate git worktree at `7b30489`, and remove it afterwards.
 - **Not in this slice:** new kinds of screens or features the user asks for during review; those are changes to the design first (out of scope).
