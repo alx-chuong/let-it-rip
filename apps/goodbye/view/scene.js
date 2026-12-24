@@ -1,5 +1,5 @@
 // The ceremony and the cemetery. Knows nothing about MCP: `host` carries whatever the app around it can do.
-import { P, L, g, paintOn, thing, legs, hat, slab, flower, umbrella, hill, bank, vignette, weather, fit, font, wrap, hump, slow, pop, THINGS } from './art.js';
+import { P, L, g, paintOn, thing, legs, hat, slab, stone as headstone, engraving, flower, umbrella, hill, bank, vignette, weather, fit, font, wrap, hump, slow, pop, THINGS } from './art.js';
 import { years } from '../years.js';
 
 const $ = id => document.getElementById(id);
@@ -37,20 +37,22 @@ export function start(host = {}) {
   let W = 400, H = 340, C = 480, S = 1, T = 0, need = true, mode = 'wait', D = { name: '', sky: 'dusk' };
   let step = 'arrive', line = 0, drop = 0, soil = 0, stone = 0, came = 0, up = 0, auto = false, clods = [], puffs = [], held = null, flowers = [], pick = 0;
   // When each change began, on a clock that stops while the scene is hidden. OVER is a change that has finished, or never ran.
-  const OVER = -1e9, at = { begin: OVER, nod: OVER, lid: OVER, land: OVER, soil: OVER, raise: OVER }; let clock = 0, turned = OVER;
+  const OVER = -1e9, at = { begin: OVER, nod: OVER, lid: OVER, land: OVER, soil: OVER, raise: OVER, carve: OVER }; let clock = 0, turned = OVER;
   /** How far a change of `ms` has come, from 0 to 1, if it began at `t` or `wait` ms after. With reduced motion it is always over. */
   const run = (t, ms, wait = 0) => calm ? 1 : clamp((clock - t - wait / 1000) * 1000 / ms, 0, 1);
   // The mourners' own flowers: when the first one is laid, or null before that. They are never counted or saved.
   let laid = null;
   /** Finishes whatever is still moving, so that a press can get on with its own job. */
   function settle() {
-    came = 1; puffs = []; for (const k in at) at[k] = OVER; for (const f of flowers) f.t = OVER; if (laid !== null) laid = OVER;
     if (step === 'done') { if (stone < 1) stands(); up = 1; }
+    came = 1; puffs = []; for (const k in at) at[k] = OVER; for (const f of flowers) f.t = OVER; if (laid !== null) laid = OVER;
   }
-  const stands = () => { stone = 1; bell(); buzz(); };
+  const stands = () => { stone = 1; at.carve = clock; bell(); buzz(); };
   // The light: `day` runs from 0 on arrival to 1 at the stone, and each change of it takes 1.2 s from wherever it is
   let day = { a: 0, b: 0, t: OVER }, sky = 'dusk', was = 'dusk'; const hour = () => lerp(day.a, day.b, ease(run(day.t, 1200)));
   const turn = (to, now) => { if (now) day = { a: to, b: to, t: OVER }; else if (to !== day.b) day = { a: hour(), b: to, t: clock }; };
+  // The big stone: its size, which only a scene too short for it brings down and the saved card sets itself (`grown`), and what is written on it
+  let grown = 0, carved = null; const big = () => grown || Math.min(1, (base() - 6) / 200);
   const base = () => mode === 'cemetery' ? H - 44 - (rows() - 1) * gap() : H - 86, gx = () => W / 2;
 
   /* ---------- words and buttons ---------- */
@@ -64,7 +66,7 @@ export function start(host = {}) {
   const largest = (list, sizes, max, face) => sizes.find(px => list.every(t => count(t, px, face) <= max)) ?? sizes.at(-1);
   const bigSize = list => { const px = largest(list, [28, 24, 21], 3, BIG); $('say').style.setProperty('--big', `${px}px`); return px; };
   function measure() {
-    if (measured === across()) return; measured = across(); paintOn(ctx);
+    if (measured === across()) return; measured = across(); carved = null; paintOn(ctx);
     const all = captions(), of = big => all.filter(c => !!c[2] === big).map(c => c[0]), big = bigSize(of(true)), px = largest(of(false), [23, 20, 18], 5, TEXT); $('say').style.setProperty('--text', `${px}px`);
     cap = Math.max(78, ...all.map(([t, small, b]) => Math.ceil(22 + (b ? count(t, big, BIG) * big * 1.1 : count(t, px, TEXT) * px * 1.24) + (small ? 2 + count(small, SMALL, TEXT) * SMALL * 1.24 : 0))));
   }
@@ -90,7 +92,7 @@ export function start(host = {}) {
     if (s === 'flowers') { label('A filled grave'); say(...ASK.flowers); acts(B('Leave a flower', () => plant(...spare())), B('Raise the stone', () => { const left = flowers.length; if (!left) { flowers.push({ x: .5, y: 34, k: 0, t: clock }); laid = clock; } at.raise = clock; stone = .001; up = 0; go('done'); if (calm) settle(); host.finished?.({ flowers: left, photo: !!D.photo }); save(); }, 'go')); }
     if (s === 'done') {
       label(`The headstone of ${D.name}. ${D.epitaph}`); say(...ending(D));
-      acts(B('Hold it again', () => { flowers = []; laid = null; came = calm ? 1 : 0; stone = soil = drop = line = 0; go('arrive'); }), ...(host.savePicture ? [B('Save the picture', b => { busy(b); turn(1, true); turned = OVER; picture().toBlob(async p => { const ok = await host.savePicture(p, D.name).catch(() => false); busy(b, false); b.textContent = ok ? 'Saved' : 'Not saved'; need = true; }, 'image/png'); }, 'go')] : []));
+      acts(B('Hold it again', () => { flowers = []; laid = null; came = calm ? 1 : 0; stone = soil = drop = line = 0; go('arrive'); }), ...(host.savePicture ? [B('Save the picture', b => { busy(b); const { name } = D; new Promise(r => card().toBlob(r, 'image/png')).then(p => !!p && host.savePicture(p, name)).catch(() => false).then(ok => { busy(b, false); b.textContent = ok ? 'Saved' : 'Not saved'; need = true; }); }, 'go')] : []));
     }
     if (s === 'visit') { const v = D.graves[pick]; label(`${D.title}: a hillside with ${D.graves.length} headstones. Showing ${v.name}`); say(...ending(v)); acts(...(D.graves.length > 1 ? [B('Previous', () => visit(pick - 1)), B('Next', () => visit(pick + 1), 'go')] : [])); }
   }
@@ -114,20 +116,25 @@ export function start(host = {}) {
     for (let i = 0; i < n; i++) { const r = Math.floor(i / p), k = Math.min(p, n - r * p), x = W / 2 + (i % p - (k - 1) / 2) * (W - 34) / p + (r & 1 && k === p ? 8 : 0); out.push({ v: D.graves[i], i, x, y: Math.max(hy(x) + 14, base() + 2) + r * gap(), s: .66 + r * .035 }); } return out;
   }
   let hy = () => 0;
-  /** The mourners there is room for. `side` is -1 left of the grave and 1 right of it, `j` counts outwards. */
-  const standing = () => D.crowd.map((m, i) => ({ m, i, side: i % 2 ? 1 : -1, j: i >> 1 })).map(q => ({ ...q, tx: gx() + q.side * (101 + q.j * 67) })).filter(q => q.tx >= 24 && q.tx <= W - 24);
+  /** The mourners there is room for. `side` is -1 left of the grave and 1 right of it, `j` counts outwards. As the stone comes up they step aside, to at least 8 clear of it. */
+  function standing() {
+    // what reaches toward the stone: 36 from most of them, 40 from a spout and 45 from an umbrella that sways, on the left; on the right there may be someone leaning out
+    const apart = step === 'done' ? ease(run(at.raise, 500)) : 0, reach = { [-1]: sky === 'rain' ? 53 : 48, 1: LAST[D.status] && !grown ? 74 : 44 }, most = W / 2 - 24;
+    return D.crowd.map((m, i) => ({ m, i, side: i % 2 ? 1 : -1, j: i >> 1 })).filter(q => 101 + q.j * 67 <= most).map(q => ({ ...q, tx: gx() + q.side * lerp(101 + q.j * 67, Math.min(most, Math.max(101, 75 * big() + reach[q.side]) + q.j * 67), apart) }));
+  }
   /** The shadow under a figure, which deepens as the ceremony goes on. */
   const shade = (x, y, rx, strong = 1) => P(`rgba(30,15,35,${(.3 + .12 * hour()) * strong})`, () => g.ellipse(x, y, rx, 6 + 4 * hour(), 0, 0, 7));
   const boxAt = () => lerp(base() - 8, base() - 34, ease(run(at.lid, 250, 450))) + drop * 100;
   function crowd() {
-    const lean = step === 'lower' ? ease(run(at.lid, 450)) : step === 'fill' ? 1 - ease(run(at.land, 450)) : 0, jump = 4 * hump(run(at.land, 300)), lifted = run(at.raise, 1200, 800), lift = Math.min(1, lifted * 7, (1 - lifted) * 7), nods = step === 'words' && line > 0 ? line % D.crowd.length : -1, nod = hump(run(at.nod, 600));
+    const lean = step === 'lower' ? ease(run(at.lid, 450)) : step === 'fill' ? 1 - ease(run(at.land, 450)) : 0, jump = 4 * hump(run(at.land, 300)), lifted = run(at.raise, 1200, 800), lift = Math.min(1, lifted * 7, (1 - lifted) * 7), nods = step === 'words' && line > 0 ? line % D.crowd.length : -1, nod = hump(run(at.nod, 600)), tags = [];
     for (const { m, i, side, j, tx } of standing()) {
       const arr = clamp(came * 1.5 - i * .12, 0, 1), x = lerp(side < 0 ? -60 : W + 60, tx, arr), y = base() + 20 + j * 12, hop = arr < 1 && !calm ? Math.abs(Math.sin(arr * 26)) * 12 : jump, mine = i === nods ? nod : 0;
       const ex = gx() - x, ey = boxAt() - 20 - (y - 32), far = Math.hypot(ex, ey) || 1, gaze = step === 'lower' ? [ex / far * 2.4 * lean, ey / far * 2.4 * lean] : null;
       g.save(); g.translate(x, y - hop); g.rotate((calm ? 0 : Math.sin(T * 1.1 + i * 1.7) * .035) - side * (lean * .087 + mine * .26)); g.scale(.71, .71); shade(2, 13, 32); if (sky === 'rain' && i % 2 === 0) umbrella(i);
       legs(); thing({ look: m.look }, T, { k: i, tear: i % 2 === 0 && step !== 'done' || i === nods, shut: step === 'fill' && i % 3 === 0 || mine > .3, gaze }); g.translate(0, -13 * lift); hat(i, m.look); g.restore();
-      if (m.label && arr === 1) tag(m.label, x, y + 20, 84);
+      if (m.label && arr === 1) tags.push([m.label, x, y + 20, 84]);
     }
+    for (const t of tags) tag(...t); // after everyone, so that nobody stands on a name
   }
   function tag(t, x, y, w) { font(11.5); const m = Math.min(w, g.measureText(t).width) + 10; const X = clamp(x, m / 2 + 3, W - m / 2 - 3); P('rgba(43,20,54,.72)', () => g.roundRect(X - m / 2, y - 9, m, 14, 7)); g.fillStyle = '#ffe9d2'; g.textAlign = 'center'; fit(t, X, y + 1.8, w, 11.5, 8); }
   const HX = 54, hole = (q = 1) => { P('#4a2c25', () => g.ellipse(gx(), base() + 20, (HX + 9) * q, 17 * q, 0, 0, 7)); P('#1f0f1c', () => g.ellipse(gx(), base() + 21, HX * q, 13 * q, 0, 0, 7)); };
@@ -167,21 +174,30 @@ export function start(host = {}) {
   const puff = (n, x, y, wide) => { for (let i = 0; i < n && !calm && puffs.length < 24; i++) { const s = Math.random() < .5 ? -1 : 1; puffs.push({ x: x + s * wide * (.4 + .6 * Math.random()), y: y + Math.random() * 8, vx: s * (8 + Math.random() * 26), vy: -8 - Math.random() * 18, r: 3.5 + Math.random() * 4, t: 0 }); } };
   const dust = () => { for (const p of puffs) { g.globalAlpha = .55 * (1 - p.t); P('#cbb09a', () => g.arc(p.x, p.y, p.r * (1 + p.t), 0, 7)); } g.globalAlpha = 1; };
   /** A paint that fails is skipped, and only the first one is reported. Restoring more often than was saved does nothing, so this always gets back to where it began. */
-  let told = false; const paint = still => { ctx.save(); try { draw(still); ctx.restore(); } catch (e) { for (let i = 0; i < 40; i++) ctx.restore(); if (!told) console.error(e); told = true; } };
+  let told = false; const paint = () => { ctx.save(); try { draw(); ctx.restore(); } catch (e) { for (let i = 0; i < 40; i++) ctx.restore(); if (!told) console.error(e); told = true; } };
   const spareSheet = el('canvas');
-  function draw(still) {
+  function draw() {
     paintOn(ctx); const r = cv.width / W; g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, W, C); if (D.sky !== sky) { was = sky; sky = D.sky; turned = clock; }
     const now = run(turned, 600), hills = kind => hill(W, H, base(), calm ? 0 : T, kind, calm, mode === 'cemetery', hour());
     g.save(); g.translate(0, 3 * hump(run(at.land, 120))); hy = hills(sky);
     // a change of sky: the old one is painted on a sheet of its own and fades out over the new one
     if (now < 1) { spareSheet.width = cv.width; spareSheet.height = cv.height; const u = spareSheet.getContext('2d'); u.setTransform(r, 0, 0, r, 0, 0); paintOn(u); hills(was); paintOn(ctx); g.globalAlpha = 1 - now; g.drawImage(spareSheet, 0, 0, W, C); g.globalAlpha = 1; }
-    view(still); g.globalAlpha = now; weather(W, H, T, sky, calm, hour()); if (now < 1) { g.globalAlpha = 1 - now; weather(W, H, T, was, calm, hour()); } g.restore();
-    if (!still) { bank(W, C, H, sky); if (now < 1) { g.globalAlpha = 1 - now; bank(W, C, H, was); g.globalAlpha = 1; } } vignette(W, still ? H : C);
+    view(); g.globalAlpha = now; weather(W, H, T, sky, calm, hour()); if (now < 1) { g.globalAlpha = 1 - now; weather(W, H, T, was, calm, hour()); } g.restore();
+    bank(W, C, H, sky); if (now < 1) { g.globalAlpha = 1 - now; bank(W, C, H, was); g.globalAlpha = 1; } vignette(W, C);
     if (mode === 'cemetery') { g.fillStyle = sky === 'noon' || sky === 'snow' ? '#2b1436' : '#ffe9d2'; g.textAlign = 'left'; g.font = '600 27px "Grenze Gotisch", Grenze, Georgia, serif'; g.fillText(D.title, 16, 34, W - 80); }
   }
-  /** What gets saved: the scene as it stands, without the bank, whose words are not part of the picture. */
-  function picture() { paint(true); const p = el('canvas', { width: cv.width, height: Math.round(cv.width / W * H) }); p.getContext('2d').drawImage(cv, 0, 0); paint(); return p; }
-  function view(still) {
+  /** What gets saved: a card of its own, 1080 by 1350, with the finished stone and the last words, whatever the screen shows. It is the same card however early it is asked for. */
+  function card() {
+    if (mode !== 'funeral') return null; const px = 2.4, c = el('canvas', { width: 1080, height: 1350 }), kept = { W, H, C, T, clock, day, sky, step, stone, up, came, grown };
+    try {
+      paintOn(c.getContext('2d')); const words = wrap(D.eulogy.at(-1), 900, 40, 5, 28, TEXT), high = words.px * 1.24, top = Math.round(1350 - 172 - words.lines.length * high);
+      W = 1080 / px; C = 1350 / px; H = top / px; T = 1.3; clock = 1e9; day = { a: 1, b: 1, t: OVER }; sky = D.sky; step = 'done'; stone = up = came = 1; grown = 520 / 150 / px;
+      g.scale(px, px); hill(W, H, base(), T, sky, true, false, 1); view(); weather(W, H, T, sky, true, 1); bank(W, C, H, sky); vignette(W, C); g.setTransform(1, 0, 0, 1, 0, 0);
+      g.textAlign = 'center'; g.fillStyle = '#ffe9d2'; g.font = `400 ${words.px}px Grenze, Georgia, serif`; words.lines.forEach((l, i) => g.fillText(l, 540, top + 62 + (i + .76) * high));
+      g.globalAlpha = .7; font(24); g.fillText(`A proper goodbye · ${new Date().toLocaleDateString(undefined, { dateStyle: 'long' })}`, 540, 1350 - 56); return c;
+    } finally { ({ W, H, C, T, clock, day, sky, step, stone, up, came, grown } = kept); paintOn(ctx); }
+  }
+  function view() {
     const b = base(), x = gx();
     if (mode === 'cemetery') {
       for (const p of plots()) { if (p.i === pick) { g.save(); g.shadowBlur = 0; P('rgba(255,226,168,.55)', () => g.ellipse(p.x - 2, p.y - 38 * p.s, 44 * p.s, 54 * p.s, 0, 0, 7)); g.restore(); } slab({ ...p.v, when: years(p.v) }, p.x, p.y - (p.i === pick && !calm ? 3 : 0), p.s); }
@@ -195,15 +211,19 @@ export function start(host = {}) {
     if (step === 'flowers' || step === 'done') {
       crowd(); const alive = !!LAST[D.status];
       if (stone > 0) {
-        if (alive && up > 0) { const q = calm ? 1 : 1 - (1 - up) ** 3; g.save(); g.translate(x + 62, b + 8 - q * 58); g.rotate(.2); g.scale(.72, .72); thing(D, T, { happy: true }); g.restore(); }
-        g.save(); g.beginPath(); g.rect(0, 0, W, b + 12); g.clip(); slab({ ...D, when: years(D) }, x, b + 6 + (1 - stone) * 150, 1.75); g.restore();
-        if (alive && up >= 1 && !still) { font(15); const t = LAST[D.status], w = g.measureText(t).width + 20, X = clamp(x + 108, w / 2 + 4, W - w / 2 - 4), Y = b - 138; P('#fff8f0', () => { g.roundRect(X - w / 2, Y - 14, w, 26, 13); g.moveTo(x + 78, Y + 10); g.lineTo(x + 74, Y + 24); g.lineTo(x + 92, Y + 10); }); g.fillStyle = '#2b1436'; g.textAlign = 'center'; g.fillText(t, X, Y + 4); }
+        const k = big(), v = { ...D, when: years(D) }; if (alive && up > 0) { const q = calm ? 1 : slow(up); g.save(); g.translate(x + 90 * k, b + 8 - q * 58 * k); g.rotate(.2); g.scale(.72 * k, .72 * k); thing(D, T, { happy: true }); g.restore(); }
+        g.save(); g.beginPath(); g.rect(0, 0, W, b + 12); g.clip(); headstone(v, x, b + 6 + (1 - stone) * 210 * k, { s: k, ink: stone < 1 ? 0 : run(at.carve, 600), plan: carved ??= engraving(v) }); g.restore();
+        if (alive && up >= 1 && !grown) bubble(LAST[D.status], x + 90 * k, b - 138 * k);
       }
-      const swell = 1 + .06 * hump(run(at.soil, 300)); g.save(); g.translate(x, b + 28); g.scale(swell, swell); g.translate(-x, -b - 28); pile(1 - .65 * stone); g.restore(); dust();
+      const swell = Math.max(1, big() * stone) * (1 + .06 * hump(run(at.soil, 300))); g.save(); g.translate(x, b + 28); g.scale(swell, swell); g.translate(-x, -b - 28); pile(1 - .65 * stone); g.restore(); dust();
       if (laid !== null) standing().forEach(({ i, side, j }, n) => flower(x + side * (71 - j * 17), b + 30 + j * 10, i + 1, .95, run(laid, 600, n * 600)));
       for (const f of flowers) flower(f.x * W, b + f.y, f.k, 1.05, run(f.t, 600));
     }
-    weather(W, H, T, D.sky, calm);
+  }
+  /** What the departed says, from above its head at `x`. It keeps inside the card, and left of the corner buttons if it is up beside them. */
+  function bubble(t, x, y) {
+    font(15); const w = g.measureText(t).width + 20, right = y - 14 < 58 / S ? W - 110 / S : W - 4, X = clamp(x + 35, w / 2 + 4, right - w / 2);
+    P('#fff8f0', () => { g.roundRect(X - w / 2, y - 14, w, 26, 13); const f = clamp(x + 16, X - w / 2 + 14, X + w / 2 - 28); g.moveTo(f, y + 10); g.lineTo(x + 12, y + 24); g.lineTo(f + 14, y + 10); }); g.fillStyle = '#2b1436'; g.textAlign = 'center'; g.fillText(t, X, y + 4);
   }
 
   /* ---------- hands ---------- */
@@ -240,7 +260,7 @@ export function start(host = {}) {
         if (came < 1) { came = Math.min(1, came + dt * .5); need = true; }
         if (auto && step === 'lower') { drop += dt * .6; if (drop >= 1) landed(); }
         if (auto && step === 'fill') throwIn(dt * 380);
-        if (step === 'done' && stone < 1) { stone += dt / 1.4; if (stone >= 1) stands(); else if (Math.random() < dt * 24) puff(1, gx(), base() + 4, 50); } else if (step === 'done' && up < 1) { up = Math.min(1, up + dt * 1.2); need = true; }
+        if (step === 'done' && stone < 1) { stone += dt / 1.4; if (stone >= 1) stands(); else if (Math.random() < dt * 24) puff(1, gx(), base() + 4, 75 * big()); } else if (step === 'done' && up < 1) { up = Math.min(1, up + dt * 1.2); need = true; }
         for (const c of clods) { c.v += dt * 620; c.y += c.v * dt; } clods = clods.filter(c => c.y < base() + 10);
         for (const p of puffs) { p.t += dt * 2; p.x += p.vx * dt; p.y += p.vy * dt; } puffs = puffs.filter(p => p.t < 1);
       }
@@ -279,6 +299,8 @@ export function start(host = {}) {
     trouble(t) { mode = 'wait'; say(t); acts(); },
     get step() { return mode === 'funeral' ? step : mode; },
     draw: paint,
+    /** The picture that gets saved, as a canvas, or null if there is no funeral on. */
+    card,
   };
 }
 const THINGS_SKY = ['dusk', 'rain', 'night', 'snow', 'noon'];

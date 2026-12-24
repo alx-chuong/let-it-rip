@@ -123,6 +123,27 @@ export function slab(v, x, y, s, t = 0) {
   ls.forEach((l, i) => fit(l, -3.5, (ls.length > 1 ? -28 : -23) + i * 9, 46, 9.5, 5)); if (v.when) fit(v.when, -3.5, -9, 46, 8, 5);
   g.restore();
 }
+/* The big stone at the end: 150 by 200, standing on y=0. The front is 138 wide and its middle is 6 left of the stone's. Nothing is written in the lowest 34. */
+const ROOM = 122, GOTIC = '600 Grenze Gotisch';
+/** What the big stone says and in which sizes. It all gets smaller together, then the portrait does, and only then does the epitaph lose its end. */
+export function engraving(v) {
+  let e; for (const [q, ry, max] of [[0, 27, 4], [.25, 27, 4], [.5, 27, 4], [.75, 27, 4], [1, 27, 4], [1, 22, 4], [1, 22, 3], [1, 22, 2], [1, 22, 1]]) {
+    const name = wrap(v.name, ROOM, 17 - 6 * q, 3, 11, GOTIC), when = v.when ? 11 - 2 * q : 0, text = v.epitaph ? wrap(v.epitaph, ROOM, 11 - 2 * q, max, 9, '400 Grenze') : { lines: [], px: 0 };
+    const tall = 13 + 2 * ry + 4 + name.lines.length * name.px * 1.04 + (when && when + 4) + 9 + text.lines.length * text.px * 1.14; e = { ry, name, when, text, tall, spare: Math.max(0, 166 - tall) }; if (tall <= 166) break;
+  }
+  return e;
+}
+/** `ink` is how strongly the words show, `s` the size, and `plan` the engraving if it is known already. */
+export function stone(v, x, y, { s = 1, ink = 1, plan = engraving(v) } = {}) {
+  g.save(); g.translate(x, y); g.scale(s, s); P('rgba(30,15,35,.35)', () => g.ellipse(5, 3, 77, 8, 0, 0, 7));
+  const top = (a, b) => { g.moveTo(a, 0); g.lineTo(a, -125); g.quadraticCurveTo(a, -200, (a + b) / 2, -200); g.quadraticCurveTo(b, -200, b, -125); g.lineTo(b, 0); };
+  P('#8f8494', () => top(-63, 75)); P('#cfc3cd', () => top(-75, 63)); g.translate(-6, -187 + Math.min(14, plan.spare * .35)); const air = Math.min(5, plan.spare * .12); // a short engraving is spread out a little
+  const { ry, name, text } = plan, rx = ry === 27 ? 22 : 18, oval = () => g.ellipse(0, ry, rx, ry, 0, 0, 7);
+  g.save(); P('#f3dcc6', oval); g.clip(); const k = v.photo ? ry / 31 : rx / 48; g.translate(0, v.photo ? ry + 51 * k : ry * 1.75); g.scale(k, k); thing(v, 0); // a photo is 64 square around 51 up, and covers the whole oval g.restore(); L('#8f8494', 2.6, oval);
+  g.globalAlpha *= ink; g.fillStyle = '#4a3552'; g.textAlign = 'center'; let at = 2 * ry + 4; const write = (w, face, gap) => { g.font = `${face.split(' ')[0]} ${w.px}px "${face.slice(4)}", Grenze, Georgia, serif`; for (const l of w.lines) { at += w.px * gap; g.fillText(l, 0, at - w.px * .2); } };
+  at += air; write(name, GOTIC, 1.04); if (plan.when) { at += plan.when + 4 + air; fit(v.when, 0, at - 2, ROOM, plan.when, 6); } L('#8f8494', 1.4, () => { g.moveTo(-20, at + 4.5); g.lineTo(20, at + 4.5); }); at += 9 + air; write(text, '400 Grenze', 1.14);
+  g.restore();
+}
 /** `p` is how far it has grown: the stem first, then the head opens. */
 export function flower(x, y, k, s = 1, p = 1) {
   if (p <= 0) return; const stem = Math.min(1, p / .58), head = p <= .58 ? 0 : pop((p - .58) / .42, 1.1);
