@@ -1,12 +1,12 @@
 // The ceremony and the cemetery. Knows nothing about MCP: `host` carries whatever the app around it can do.
 import { P, L, g, paintOn, thing, legs, hat, slab, flower, hill, weather, fit, font, THINGS } from './art.js';
+import { years } from '../years.js';
 
 const $ = id => document.getElementById(id);
 const el = (t, o = {}, ...k) => { const e = Object.assign(document.createElement(t), o); e.append(...k); return e; };
 const calm = !!self.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const ENDS = { leaving: 'onwards', dying: 'any day now', should_go: 'any day now' }, LAST = { leaving: 'See you around.', dying: 'Not dead yet.', should_go: 'I’m still here.' };
-export const when = v => { const end = v.died || ENDS[v.status] || ''; return v.born && end ? (v.born === end ? end : `${v.born} – ${end}`) : v.born ? `since ${v.born}` : end; };
+const LAST = { leaving: 'See you around.', dying: 'Not dead yet.', should_go: 'I’m still here.' };
 
 /* ---------- a small music box ---------- */
 let ac, quiet = false;
@@ -31,8 +31,11 @@ export function start(host = {}) {
 
   /* ---------- words and buttons ---------- */
   const say = (t, small) => { $('say').replaceChildren(t, ...(small ? [el('small', { textContent: small })] : [])); };
-  const B = (t, f, c = '') => { const b = el('button', { type: 'button', textContent: t, className: c }); b.onclick = () => f(b); return b; };
-  const acts = (...k) => { const had = $('acts').contains(document.activeElement); $('acts').replaceChildren(...k); if (had) $('acts').querySelector('.go')?.focus({ preventScroll: true }); need = true; host.resized?.(); };
+  const B = (t, f, c = '') => { const b = el('button', { type: 'button', textContent: t, className: c }); b.onclick = () => { if (b.getAttribute('aria-disabled') !== 'true') f(b); }; return b; };
+  // the keyboard focus stays on the same button if it is still there, or else moves to the main one
+  const acts = (...k) => { const had = $('acts').contains(document.activeElement) && document.activeElement.textContent; $('acts').replaceChildren(...k); if (had) (k.find(b => b.textContent === had) ?? k.find(b => b.className === 'go') ?? k.at(-1))?.focus({ preventScroll: true }); need = true; host.resized?.(); };
+  // aria-disabled, because a button that is really disabled drops the keyboard focus that acts() passes on
+  const busy = (b, on = true) => b.setAttribute('aria-disabled', on);
   $('mute').onclick = () => { quiet = !quiet; icon($('mute'), quiet ? 'off' : 'on'); $('mute').setAttribute('aria-label', quiet ? 'Turn sound on' : 'Turn sound off'); }; icon($('mute'), 'on');
   $('full').onclick = () => host.toggleFull?.();
   const label = t => cv.setAttribute('aria-label', t);
@@ -40,18 +43,18 @@ export function start(host = {}) {
   function go(s) {
     step = s; auto = calm && (s === 'lower' || s === 'fill') ? false : auto; need = true;
     if (s === 'arrive') {
-      label(`${D.name} on a hill, with mourners arriving`); say(D.name, when(D) || 'Everyone is here.');
+      label(`${D.name} on a hill, with mourners arriving`); say(D.name, years(D) || 'Everyone is here.');
       acts(...(host.photos === false ? [] : [B('Use a photo', () => $('file').click())]), B('Begin', () => { line = 0; chord(0); go('words'); }, 'go'));
     }
     if (s === 'words') { say(D.eulogy[line]); acts(B(line < D.eulogy.length - 1 ? 'Go on' : 'Close the lid', () => { line++; chord(line); line < D.eulogy.length ? go('words') : (drop = 0, auto = false, go('lower')); }, 'go')); }
-    if (s === 'lower') { label('A closed box over an open grave'); say('Let it down gently.'); acts(B('Lower the box', b => { b.disabled = true; auto = true; if (calm) landed(); }, 'go')); }
-    if (s === 'fill') { say('Now the earth.', 'Rub the grave with your finger, or use the button.'); acts(B('Fill it in', b => { b.disabled = true; auto = true; if (calm) filled(); }, 'go')); }
-    if (s === 'flowers') { label('A filled grave'); say('Leave a flower.', 'Tap the ground, as many as you like.'); acts(B('Raise the stone', () => { if (!flowers.length) flowers.push({ x: .5, y: 34, k: 0 }); stone = calm ? 1 : .001; up = 0; chord(4); go('done'); host.finished?.({ flowers: flowers.length, photo: !!D.photo }); save(); }, 'go')); }
+    if (s === 'lower') { label('A closed box over an open grave'); say('Let it down gently.'); acts(B('Lower the box', b => { busy(b); auto = true; if (calm) landed(); }, 'go')); }
+    if (s === 'fill') { say('Now the earth.', 'Rub the grave with your finger, or use the button.'); acts(B('Fill it in', b => { busy(b); auto = true; if (calm) filled(); }, 'go')); }
+    if (s === 'flowers') { label('A filled grave'); say('Leave a flower.', 'Tap the ground, as many as you like.'); acts(B('Raise the stone', () => { const left = flowers.length; if (!left) flowers.push({ x: .5, y: 34, k: 0 }); stone = calm ? 1 : .001; up = 0; chord(4); go('done'); host.finished?.({ flowers: left, photo: !!D.photo }); save(); }, 'go')); }
     if (s === 'done') {
-      label(`The headstone of ${D.name}. ${D.epitaph}`); say(D.epitaph, [D.name, when(D)].filter(Boolean).join(', '));
-      acts(B('Hold it again', () => { flowers = []; came = calm ? 1 : 0; stone = soil = drop = line = 0; go('arrive'); }), ...(host.savePicture ? [B('Save the picture', b => { b.disabled = true; draw(true); cv.toBlob(async p => { const ok = await host.savePicture(p, D.name).catch(() => false); b.disabled = false; b.textContent = ok ? 'Saved' : 'Not saved'; need = true; }, 'image/png'); }, 'go')] : []));
+      label(`The headstone of ${D.name}. ${D.epitaph}`); say(D.epitaph, [D.name, years(D)].filter(Boolean).join(', '));
+      acts(B('Hold it again', () => { flowers = []; came = calm ? 1 : 0; stone = soil = drop = line = 0; go('arrive'); }), ...(host.savePicture ? [B('Save the picture', b => { busy(b); stone = up = 1; draw(true); cv.toBlob(async p => { const ok = await host.savePicture(p, D.name).catch(() => false); busy(b, false); b.textContent = ok ? 'Saved' : 'Not saved'; need = true; }, 'image/png'); }, 'go')] : []));
     }
-    if (s === 'visit') { const v = D.graves[pick]; label(`${D.title}: a hillside with ${D.graves.length} headstones. Showing ${v.name}`); say(v.epitaph, [v.name, when(v)].filter(Boolean).join(', ')); acts(...(D.graves.length > 1 ? [B('Previous', () => visit(pick - 1)), B('Next', () => visit(pick + 1), 'go')] : [])); }
+    if (s === 'visit') { const v = D.graves[pick]; label(`${D.title}: a hillside with ${D.graves.length} headstones. Showing ${v.name}`); say(v.epitaph, [v.name, years(v)].filter(Boolean).join(', ')); acts(...(D.graves.length > 1 ? [B('Previous', () => visit(pick - 1)), B('Next', () => visit(pick + 1), 'go')] : [])); }
   }
   const visit = i => { pick = (i + D.graves.length) % D.graves.length; chord(pick); go('visit'); };
   const save = () => host.remember?.({ v: 1, step: 'done', flowers: flowers.slice(0, 40).map(f => ({ x: +f.x.toFixed(3), y: Math.round(f.y), k: f.k })) });
@@ -89,7 +92,7 @@ export function start(host = {}) {
     paintOn(ctx); const r = cv.width / W; g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, W, H); const b = base(), x = gx(); hy = hill(W, H, b, calm ? 0 : T, D.sky, calm, mode === 'cemetery');
     if (mode === 'cemetery') {
       font(27); g.fillStyle = D.sky === 'noon' || D.sky === 'snow' ? '#2b1436' : '#ffe9d2'; g.textAlign = 'left'; g.font = '600 27px "Grenze Gotisch", Grenze, Georgia, serif'; g.fillText(D.title, 16, 34, W - 80);
-      for (const p of plots()) { if (p.i === pick) { g.save(); g.shadowBlur = 0; P('rgba(255,226,168,.55)', () => g.ellipse(p.x - 2, p.y - 38 * p.s, 44 * p.s, 54 * p.s, 0, 0, 7)); g.restore(); } slab({ ...p.v, when: when(p.v) }, p.x, p.y - (p.i === pick && !calm ? 3 : 0), p.s); }
+      for (const p of plots()) { if (p.i === pick) { g.save(); g.shadowBlur = 0; P('rgba(255,226,168,.55)', () => g.ellipse(p.x - 2, p.y - 38 * p.s, 44 * p.s, 54 * p.s, 0, 0, 7)); g.restore(); } slab({ ...p.v, when: years(p.v) }, p.x, p.y - (p.i === pick && !calm ? 3 : 0), p.s); }
       return weather(W, H, T, D.sky, calm);
     }
     if (mode === 'wait') { g.save(); g.translate(x, b + 44); g.scale(.9, .9); P('rgba(30,15,35,.35)', () => g.ellipse(2, 13, 32, 6, 0, 0, 7)); legs(); thing({ look: 'mug' }, T, {}); hat(1, 'mug'); g.restore(); return weather(W, H, T, D.sky, calm); }
@@ -101,7 +104,7 @@ export function start(host = {}) {
       crowd(); const alive = !!LAST[D.status];
       if (stone > 0) {
         if (alive && up > 0) { const q = calm ? 1 : 1 - (1 - up) ** 3; g.save(); g.translate(x + 62, b + 8 - q * 58); g.rotate(.2); g.scale(.72, .72); thing(D, T, { happy: true }); g.restore(); }
-        g.save(); g.beginPath(); g.rect(0, 0, W, b + 12); g.clip(); slab({ ...D, when: when(D) }, x, b + 6 + (1 - stone) * 150, 1.75); g.restore();
+        g.save(); g.beginPath(); g.rect(0, 0, W, b + 12); g.clip(); slab({ ...D, when: years(D) }, x, b + 6 + (1 - stone) * 150, 1.75); g.restore();
         if (alive && up >= 1 && !still) { font(15); const t = LAST[D.status], w = g.measureText(t).width + 20, X = clamp(x + 108, w / 2 + 4, W - w / 2 - 4), Y = b - 138; P('#fff8f0', () => { g.roundRect(X - w / 2, Y - 14, w, 26, 13); g.moveTo(x + 78, Y + 10); g.lineTo(x + 74, Y + 24); g.lineTo(x + 92, Y + 10); }); g.fillStyle = '#2b1436'; g.textAlign = 'center'; g.fillText(t, X, Y + 4); }
       }
       pile(stone > 0 ? .35 : 1); for (const f of flowers) flower(f.x * W, b + f.y, f.k, 1.05);

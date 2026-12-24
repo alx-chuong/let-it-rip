@@ -14,7 +14,7 @@ Small toys that open inside a Claude chat. One MCP connector, called Chat toys f
 
 ## Work on it
 
-Needs Node 20 or newer.
+Needs Node 22.22.2 or newer in the 22 line, 24.15 or newer in the 24 line, or 26 and up, because the tests use jsdom. The packed extension itself runs on Node 20 or newer.
 
 ```
 npm install

@@ -1,5 +1,6 @@
 // What a funeral is: the shapes Claude may send, and a plain text version for apps that can't show the scene.
 import { z } from 'zod';
+import { years } from './years.js';
 
 export const LOOKS = ['sock', 'mug', 'toaster', 'phone', 'shoe', 'jacket', 'plant', 'bear', 'kettle', 'document', 'folder', 'laptop', 'app', 'robot'];
 export const SKIES = ['dusk', 'rain', 'night', 'snow', 'noon'];
@@ -52,11 +53,6 @@ export const Cemetery = z.object({
   sky: z.enum(SKIES).optional(),
 });
 
-const ENDS = { leaving: 'onwards', dying: 'any day now', should_go: 'any day now' };
-export const years = v => {
-  const end = v.died || ENDS[v.status] || '';
-  return v.born && end ? (v.born === end ? end : `${v.born} – ${end}`) : v.born ? `Since ${v.born}` : end;
-};
 export const funeralText = f => [
   `The funeral for ${f.name} is on screen, and the person taps through it. Don't repeat the eulogy unless they can't see it. Nothing real was deleted or changed.`,
   '', `${f.name}${years(f) ? ` (${years(f)})` : ''}`, ...f.eulogy, `On the stone: ${f.epitaph}`].join('\n');
