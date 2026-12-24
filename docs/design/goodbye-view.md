@@ -59,16 +59,16 @@ A press is never ignored because something is still moving: it finishes the runn
 
 In rain, mourners at even positions hold an umbrella.
 
-### Flowers (designed)
+### Flowers (built)
 
 - Tapping the picture plants a flower, as today (limit 40; its height is kept on the ground). At 40 the small line reads "That is plenty." and further taps do nothing.
 - "Leave a flower" plants one at the next free spot on a fixed arc in front of the grave, so the step works from the keyboard. It counts the same as a tap.
 - After the person's first flower, each mourner on screen (at most 4) lays one flower of its own, 600 ms apart, on its side of the grave. If the person leaves none, the mourners lay theirs as the stone rises. These are not counted in what Claude is told and are not saved; they are shown again whenever the finished funeral is reopened.
 - If the person leaves none, one flower is still shown in the middle and Claude is told 0, as today.
 
-### Light (designed)
+### Light (built)
 
-The sky is the progress bar. A value `day` runs from 0 to 1: arrival 0; eulogy lines from 0.1 (first) to 0.45 (last), evenly; lowering 0.55; filling 0.7; flowers 0.85; stone 1. Each change eases over 1.2 s. `day` stays 0 in a cemetery and in the waiting scene. A change of sky kind, at any time, crossfades over 600 ms.
+The sky is the progress bar. A value `day` runs from 0 to 1: arrival 0; eulogy lines from 0.1 (first) to 0.45 (last), evenly; lowering 0.55; filling 0.7; flowers 0.85; stone 1. Each change eases over 1.2 s. `day` stays 0 in a cemetery and in the waiting scene. A cemetery's sun or moon stands at 78 px and its stars are at today's number and brightness, whatever the table's first values are, so that it keeps the sky it has today. A change of sky kind, at any time, crossfades over 600 ms.
 
 | Sky | Sun or moon, height above the hill line | Colours | Also |
 | - | - | - | - |
@@ -82,7 +82,7 @@ At every `day`: ground shadows under figures grow from 6 to 10 px deep and from 
 
 Bank colour: dusk `#21142b`, rain `#1b2530`, night `#0a0f24`, snow `#2b3757`, noon `#1d3a2a`.
 
-### Sound (designed)
+### Sound (built)
 
 Same music-box voice. Each "Go on" plays the next phrase of one tune (6 phrases, one per possible eulogy line) so the ceremony plays a whole melody; the bell at the stone resolves it. New single sounds: lid knock, bell. There is no looping or background sound. Where the device supports it, the box landing and the stone stopping also give a 12 ms vibration, unless sound is muted.
 
@@ -228,3 +228,4 @@ The gate is two parts, both needed for the first version.
 
 - Change 1, 2026-12-24: initial design, approved by the user on 2026-12-24, with decisions 5 to 13 confirmed.
 - Change 2, 2026-12-24: four fixes found while slicing: `wrap` takes a font (Interfaces); `day` is 0 in a cemetery and while waiting (Light, decision 14); cemetery stones may move closer when the chat limits the height (While Claude is writing); two changes in `main.js`, not one (Code line). Approved by the user on 2026-12-24.
+- Change 3, 2026-12-24: a cemetery keeps today's sun, moon and stars (Light), because the table's first values contradicted decision 14. Found in slice 3. Approved by the user on 2026-12-24.

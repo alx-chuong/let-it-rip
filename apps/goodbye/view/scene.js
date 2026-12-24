@@ -233,9 +233,9 @@ export function start(host = {}) {
 
   let last = 0;
   function loop(t) {
-    const gone = (t - last) / 1000 || 0, dt = Math.min(.05, gone); last = t;
+    const dt = Math.min(.25, (t - last) / 1000 || 0); last = t; // the limit keeps a pause from skipping ahead, and is wide enough that a slow device keeps time
     if (!document.hidden) {
-      T += calm ? 0 : dt; clock += Math.min(.25, gone); // so that changes keep their length where frames are slow
+      T += calm ? 0 : dt; clock += dt;
       if (mode === 'funeral') {
         if (came < 1) { came = Math.min(1, came + dt * .5); need = true; }
         if (auto && step === 'lower') { drop += dt * .6; if (drop >= 1) landed(); }

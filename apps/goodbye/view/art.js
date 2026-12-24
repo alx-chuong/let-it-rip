@@ -144,18 +144,18 @@ const TURN = { dusk: ['night', .6], noon: ['dusk', .45], snow: ['night', .3] }, 
 const parts = c => c[0] === '#' ? [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)).concat(1) : c.match(/[\d.]+/g).map(Number);
 const blend = (a, b, q) => { const m = parts(a), n = parts(b), at = i => m[i] + (n[i] - m[i]) * q; return `rgba(${Math.round(at(0))},${Math.round(at(1))},${Math.round(at(2))},${+at(3).toFixed(3)})`; };
 const faint = (c, a) => `rgba(${parts(c).slice(0, 3)},${a})`;
-/** The colours of a sky at a point in the ceremony. `day` runs from 0, on arrival, to 1, at the stone. */
-export function light(kind, day = 0) {
+/** The colours of a sky at a point in the ceremony. `day` runs from 0, on arrival, to 1, at the stone. A `still` sky, over a cemetery, has its moon and stars out from the start. */
+export function light(kind, day = 0, still = false) {
   const name = Object.hasOwn(SKY, kind) ? kind : 'dusk', c = SKY[name], [to, far] = TURN[name] || [name, 0], n = SKY[to], q = far * day, mix = k => Array.isArray(c[k]) ? c[k].map((v, i) => blend(v, n[k][i], q)) : blend(c[k], n[k], q);
   return {
     bank: c.bank, sky: mix('sky'), far: mix('far'), cloud: mix('cloud'), ...(name === 'snow' ? { hill: c.hill, rim: c.rim } : { hill: mix('hill'), rim: mix('rim') }),
-    sun: name === 'rain' ? `rgba(225,235,235,${(.35 + .45 * day).toFixed(3)})` : mix('sun'), sunAt: SUN[name][0] + (SUN[name][1] - SUN[name][0]) * day,
-    stars: name === 'night' ? Math.round(26 + 16 * day) : name === 'dusk' ? 26 : 0, glow: name === 'dusk' ? .4 + .6 * day : 1,
+    sun: name === 'rain' ? `rgba(225,235,235,${(.35 + .45 * day).toFixed(3)})` : mix('sun'), sunAt: still ? 78 : SUN[name][0] + (SUN[name][1] - SUN[name][0]) * day,
+    stars: name === 'night' ? still ? 42 : Math.round(26 + 16 * day) : name === 'dusk' ? 26 : 0, glow: name === 'dusk' && !still ? .4 + .6 * day : 1,
   };
 }
 const rnd = (i, k) => Math.abs(Math.sin(i * k) * 9375.7) % 1;
 export function hill(W, H, base, T, kind, calm, bareHill, day = 0) {
-  const c = light(kind, day), hy = x => base - 8 - 26 * Math.cos((x - W / 2) / W * 2.6);
+  const c = light(kind, day, bareHill), hy = x => base - 8 - 26 * Math.cos((x - W / 2) / W * 2.6);
   let q = g.createLinearGradient(0, 0, 0, base); [0, .42, .75, 1].forEach((s, i) => q.addColorStop(s, c.sky[i])); g.fillStyle = q; g.fillRect(0, -4, W, H + 4);
   const sx = W * .72, sy = base - c.sunAt; g.globalAlpha = .25; P(c.sun, () => g.arc(sx, sy, 62, 0, 7)); g.globalAlpha = 1; P(c.sun, () => g.arc(sx, sy, 40, 0, 7));
   if (kind === 'night') P(c.sky[2], () => g.arc(sx + 15, sy - 9, 34, 0, 7));

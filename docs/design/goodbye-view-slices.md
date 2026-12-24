@@ -1,6 +1,6 @@
 # A proper goodbye: the staged ceremony slices
 
-Source: `docs/design/goodbye-view.md` (approved, up to change 2, 2026-12-24). A task that says `Goal: slice <id>` is one of these.
+Source: `docs/design/goodbye-view.md` (approved, up to change 3, 2026-12-24). A task that says `Goal: slice <id>` is one of these.
 Out of scope: a live run in Claude as a release gate (decision 4), chat messages from the scene (decision 3), background sound (decision 10), any change to the tools, their input or the saved state (decision 11). Slice 1 does run in Claude, but as an experiment, not a gate.
 
 ## How to work a slice
@@ -27,7 +27,7 @@ Start with slice 1. It needs the user to install a test build, so slice 2 can go
 
 ## Design findings
 
-None open. The four found while slicing were settled by change 2 of the design.
+None open. The four found while slicing were settled by change 2 of the design, and the one found in slice 3, the sky over a cemetery, by change 3.
 
 ## Slices
 
