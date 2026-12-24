@@ -1,11 +1,11 @@
 // The ceremony and the cemetery. Knows nothing about MCP: `host` carries whatever the app around it can do.
-import { P, L, g, paintOn, thing, legs, hat, slab, flower, hill, bank, weather, fit, font, wrap, THINGS } from './art.js';
+import { P, L, g, paintOn, thing, legs, hat, slab, flower, umbrella, hill, bank, vignette, weather, fit, font, wrap, hump, slow, pop, THINGS } from './art.js';
 import { years } from '../years.js';
 
 const $ = id => document.getElementById(id);
 const el = (t, o = {}, ...k) => { const e = Object.assign(document.createElement(t), o); e.append(...k); return e; };
 const calm = !!self.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, q) => a + (b - a) * q, ease = p => p * p * (3 - 2 * p);
 const ASK = { lower: ['Let it down gently.', 'Drag the box down, or use the button.'], fill: ['Now the earth.', 'Rub the grave with your finger, or use the button.'], flowers: ['Leave a flower.', 'Tap the ground, as many as you like.'] };
 // caption type: the name and epitaph, then everything else, then the small second line; ACTS is the height of the buttons under them
 const BIG = '600 Grenze Gotisch', TEXT = '400 Grenze', SMALL = 17, ACTS = 62;
@@ -21,6 +21,11 @@ function note(f, t = 0, v = .12, l = 1.6) {
   } catch { /* no sound here */ }
 }
 const TUNE = [[220, 261.6, 329.6], [174.6, 220, 261.6], [196, 246.9, 293.7], [164.8, 220, 261.6], [130.8, 196, 329.6]];
+// one tune in six phrases, one for each line of a eulogy; the bell at the stone brings it home
+const PHRASES = [[220, 440, 523.3, 659.3, 587.3, 523.3], [174.6, 440, 523.3, 698.5, 659.3, 523.3], [196, 493.9, 587.3, 784, 698.5, 587.3], [130.8, 659.3, 587.3, 523.3, 493.9, 392], [174.6, 440, 523.3, 659.3, 587.3, 493.9], [164.8, 493.9, 587.3, 523.3, 493.9, 415.3]];
+const phrase = i => { const [low, ...tune] = PHRASES[i % 6]; note(low, 0, .12, 2.6); tune.forEach((f, k) => note(f, k * .27, .1, 1.8)); };
+const knock = t => { note(165, t, .24, .16); note(98, t, .22, .24); }, bell = () => { note(440, 0, .2, 4); note(220, 0, .14, 5); note(880, .01, .05, 3); };
+const buzz = () => { if (!quiet) try { navigator.vibrate?.(12); } catch { /* not on this device */ } };
 const chord = i => { const c = TUNE[i % 5]; note(c[0], 0, .12, 2.6); note(c[1], .16, .09); note(c[2], .32, .1); note(c[2] * 2, .7, .05); };
 
 const ICON = { on: 'M4 10v4h4l5 4V6L8 10zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11', off: 'M4 10v4h4l5 4V6L8 10zM17 10l4 4M21 10l-4 4', big: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', small: 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' };
@@ -30,7 +35,22 @@ export function start(host = {}) {
   const cv = $('c'), ctx = cv.getContext('2d'); paintOn(ctx);
   // W and H are the scene, in its own units; C is the whole card, which goes on below the scene as the bank
   let W = 400, H = 340, C = 480, S = 1, T = 0, need = true, mode = 'wait', D = { name: '', sky: 'dusk' };
-  let step = 'arrive', line = 0, drop = 0, soil = 0, stone = 0, came = 0, up = 0, auto = false, clods = [], held = null, flowers = [], pick = 0;
+  let step = 'arrive', line = 0, drop = 0, soil = 0, stone = 0, came = 0, up = 0, auto = false, clods = [], puffs = [], held = null, flowers = [], pick = 0;
+  // When each change began, on a clock that stops while the scene is hidden. OVER is a change that has finished, or never ran.
+  const OVER = -1e9, at = { begin: OVER, nod: OVER, lid: OVER, land: OVER, soil: OVER, raise: OVER }; let clock = 0, turned = OVER;
+  /** How far a change of `ms` has come, from 0 to 1, if it began at `t` or `wait` ms after. With reduced motion it is always over. */
+  const run = (t, ms, wait = 0) => calm ? 1 : clamp((clock - t - wait / 1000) * 1000 / ms, 0, 1);
+  // The mourners' own flowers: when the first one is laid, or null before that. They are never counted or saved.
+  let laid = null;
+  /** Finishes whatever is still moving, so that a press can get on with its own job. */
+  function settle() {
+    came = 1; puffs = []; for (const k in at) at[k] = OVER; for (const f of flowers) f.t = OVER; if (laid !== null) laid = OVER;
+    if (step === 'done') { if (stone < 1) stands(); up = 1; }
+  }
+  const stands = () => { stone = 1; bell(); buzz(); };
+  // The light: `day` runs from 0 on arrival to 1 at the stone, and each change of it takes 1.2 s from wherever it is
+  let day = { a: 0, b: 0, t: OVER }, sky = 'dusk', was = 'dusk'; const hour = () => lerp(day.a, day.b, ease(run(day.t, 1200)));
+  const turn = (to, now) => { if (now) day = { a: to, b: to, t: OVER }; else if (to !== day.b) day = { a: hour(), b: to, t: clock }; };
   const base = () => mode === 'cemetery' ? H - 44 - (rows() - 1) * gap() : H - 86, gx = () => W / 2;
 
   /* ---------- words and buttons ---------- */
@@ -48,7 +68,7 @@ export function start(host = {}) {
     const all = captions(), of = big => all.filter(c => !!c[2] === big).map(c => c[0]), big = bigSize(of(true)), px = largest(of(false), [23, 20, 18], 5, TEXT); $('say').style.setProperty('--text', `${px}px`);
     cap = Math.max(78, ...all.map(([t, small, b]) => Math.ceil(22 + (b ? count(t, big, BIG) * big * 1.1 : count(t, px, TEXT) * px * 1.24) + (small ? 2 + count(small, SMALL, TEXT) * SMALL * 1.24 : 0))));
   }
-  const B = (t, f, c = '') => { const b = el('button', { type: 'button', textContent: t, className: c }); b.onclick = () => { if (b.getAttribute('aria-disabled') !== 'true') f(b); }; return b; };
+  const B = (t, f, c = '') => { const b = el('button', { type: 'button', textContent: t, className: c }); b.onclick = () => { if (b.getAttribute('aria-disabled') !== 'true') { settle(); f(b); } }; return b; };
   // the keyboard focus stays on the same button if it is still there, or else moves to the main one
   const acts = (...k) => { const had = $('acts').contains(document.activeElement) && document.activeElement.textContent; $('acts').replaceChildren(...k); if (had) (k.find(b => b.textContent === had) ?? k.find(b => b.className === 'go') ?? k.at(-1))?.focus({ preventScroll: true }); need = true; host.resized?.(); };
   // aria-disabled, because a button that is really disabled drops the keyboard focus that acts() passes on
@@ -59,23 +79,33 @@ export function start(host = {}) {
 
   /** `first` is the caption a result opens with, which takes over from the waiting one without a fade. */
   function go(s, first = false) {
-    $('say').classList.toggle('still', first); step = s; auto = calm && (s === 'lower' || s === 'fill') ? false : auto; need = true;
+    $('say').classList.toggle('still', first); step = s; turn({ words: .1 + .35 * line / Math.max(1, D.eulogy?.length - 1), lower: .55, fill: .7, flowers: .85, done: 1 }[s] ?? 0, first || s === 'visit'); auto = calm && (s === 'lower' || s === 'fill') ? false : auto; need = true;
     if (s === 'arrive') {
       label(`${D.name} on a hill, with mourners arriving`); say(...arrival());
-      acts(...(host.photos === false ? [] : [B('Use a photo', () => $('file').click())]), B('Begin', () => { line = 0; chord(0); go('words'); }, 'go'));
+      acts(...(host.photos === false ? [] : [B('Use a photo', () => $('file').click())]), B('Begin', () => { line = 0; at.begin = clock; phrase(0); go('words'); }, 'go'));
     }
-    if (s === 'words') { say(D.eulogy[line]); acts(B(line < D.eulogy.length - 1 ? 'Go on' : 'Close the lid', () => { line++; chord(line); line < D.eulogy.length ? go('words') : (drop = 0, auto = false, go('lower')); }, 'go')); }
+    if (s === 'words') { say(D.eulogy[line]); acts(B(line < D.eulogy.length - 1 ? 'Go on' : 'Close the lid', () => { line++; if (line < D.eulogy.length) { at.nod = clock; phrase(line); go('words'); } else { drop = 0; auto = false; at.lid = clock; knock(calm ? 0 : .45); go('lower'); } }, 'go')); }
     if (s === 'lower') { label('A closed box over an open grave'); say(...ASK.lower); acts(B('Lower the box', b => { busy(b); auto = true; if (calm) landed(); }, 'go')); }
     if (s === 'fill') { say(...ASK.fill); acts(B('Fill it in', b => { busy(b); auto = true; if (calm) filled(); }, 'go')); }
-    if (s === 'flowers') { label('A filled grave'); say(...ASK.flowers); acts(B('Raise the stone', () => { const left = flowers.length; if (!left) flowers.push({ x: .5, y: 34, k: 0 }); stone = calm ? 1 : .001; up = 0; chord(4); go('done'); host.finished?.({ flowers: left, photo: !!D.photo }); save(); }, 'go')); }
+    if (s === 'flowers') { label('A filled grave'); say(...ASK.flowers); acts(B('Leave a flower', () => plant(...spare())), B('Raise the stone', () => { const left = flowers.length; if (!left) { flowers.push({ x: .5, y: 34, k: 0, t: clock }); laid = clock; } at.raise = clock; stone = .001; up = 0; go('done'); if (calm) settle(); host.finished?.({ flowers: left, photo: !!D.photo }); save(); }, 'go')); }
     if (s === 'done') {
       label(`The headstone of ${D.name}. ${D.epitaph}`); say(...ending(D));
-      acts(B('Hold it again', () => { flowers = []; came = calm ? 1 : 0; stone = soil = drop = line = 0; go('arrive'); }), ...(host.savePicture ? [B('Save the picture', b => { busy(b); stone = up = 1; picture().toBlob(async p => { const ok = await host.savePicture(p, D.name).catch(() => false); busy(b, false); b.textContent = ok ? 'Saved' : 'Not saved'; need = true; }, 'image/png'); }, 'go')] : []));
+      acts(B('Hold it again', () => { flowers = []; laid = null; came = calm ? 1 : 0; stone = soil = drop = line = 0; go('arrive'); }), ...(host.savePicture ? [B('Save the picture', b => { busy(b); turn(1, true); turned = OVER; picture().toBlob(async p => { const ok = await host.savePicture(p, D.name).catch(() => false); busy(b, false); b.textContent = ok ? 'Saved' : 'Not saved'; need = true; }, 'image/png'); }, 'go')] : []));
     }
     if (s === 'visit') { const v = D.graves[pick]; label(`${D.title}: a hillside with ${D.graves.length} headstones. Showing ${v.name}`); say(...ending(v)); acts(...(D.graves.length > 1 ? [B('Previous', () => visit(pick - 1)), B('Next', () => visit(pick + 1), 'go')] : [])); }
   }
   const visit = i => { pick = (i + D.graves.length) % D.graves.length; chord(pick); go('visit'); };
   const save = () => host.remember?.({ v: 1, step: 'done', flowers: flowers.slice(0, 40).map(f => ({ x: +f.x.toFixed(3), y: Math.round(f.y), k: f.k })) });
+
+  /** Plants one of the person's flowers. The first one also brings the mourners forward with theirs. */
+  function plant(x, y) {
+    if (flowers.length >= 40) return; flowers.push({ x, y, k: flowers.length, t: clock }); laid ??= clock + .6; note([523, 587, 659, 784, 880][flowers.length % 5], 0, .08, 1); need = true;
+    if (flowers.length === 40) { say(ASK.flowers[0], 'That is plenty.'); busy($('acts').firstChild); }
+  }
+  // a fixed arc in front of the grave, from the middle outwards, first in wide steps and then in between them
+  const ARC = [14, 7, 3.5, 1.75].flatMap((d, i) => Array.from({ length: Math.floor(56 / d) + 1 }, (_, k) => k * d).filter(x => !i || x / d % 2).flatMap(x => x ? [x, -x] : [0]));
+  /** The next place on the arc with nothing planted near it. */
+  const spare = () => { const y = x => 62 - 14 * (x / 56) ** 2, free = near => ARC.find(x => flowers.every(f => Math.hypot(f.x * W - gx() - x, f.y - y(x)) > near)), x = free(6) ?? free(3) ?? free(1.5) ?? free(.8) ?? 0; return [(gx() + x) / W, y(x)]; };
 
   /* ---------- painting ---------- */
   const per = () => clamp(Math.floor((W - 30) / 72), 3, 8), rows = () => Math.ceil(D.graves.length / per()), gap = () => rows() > 1 ? clamp((H - 174) / (rows() - 1), 24, 66) : 66;
@@ -84,47 +114,84 @@ export function start(host = {}) {
     for (let i = 0; i < n; i++) { const r = Math.floor(i / p), k = Math.min(p, n - r * p), x = W / 2 + (i % p - (k - 1) / 2) * (W - 34) / p + (r & 1 && k === p ? 8 : 0); out.push({ v: D.graves[i], i, x, y: Math.max(hy(x) + 14, base() + 2) + r * gap(), s: .66 + r * .035 }); } return out;
   }
   let hy = () => 0;
+  /** The mourners there is room for. `side` is -1 left of the grave and 1 right of it, `j` counts outwards. */
+  const standing = () => D.crowd.map((m, i) => ({ m, i, side: i % 2 ? 1 : -1, j: i >> 1 })).map(q => ({ ...q, tx: gx() + q.side * (101 + q.j * 67) })).filter(q => q.tx >= 24 && q.tx <= W - 24);
+  /** The shadow under a figure, which deepens as the ceremony goes on. */
+  const shade = (x, y, rx, strong = 1) => P(`rgba(30,15,35,${(.3 + .12 * hour()) * strong})`, () => g.ellipse(x, y, rx, 6 + 4 * hour(), 0, 0, 7));
+  const boxAt = () => lerp(base() - 8, base() - 34, ease(run(at.lid, 250, 450))) + drop * 100;
   function crowd() {
-    const list = D.crowd, n = list.length; list.forEach((m, i) => {
-      const left = i % 2 === 0, j = i >> 1, tx = gx() + (left ? -1 : 1) * (101 + j * 67), arr = clamp(came * 1.5 - i * .12, 0, 1), from = left ? -60 : W + 60, x = from + (tx - from) * arr;
-      if (tx < 24 || tx > W - 24) return; const hop = arr < 1 && !calm ? -Math.abs(Math.sin(arr * 26)) * 12 : 0;
-      g.save(); g.translate(x, base() + 20 + j * 12 + hop); g.rotate(calm ? 0 : Math.sin(T * 1.1 + i * 1.7) * .035); g.scale(.71, .71); P('rgba(30,15,35,.3)', () => g.ellipse(2, 13, 32, 6, 0, 0, 7)); legs(); thing({ look: m.look }, T, { k: i, tear: i % 2 === 0 && step !== 'done', shut: step === 'fill' && i % 3 === 0 }); hat(i, m.look); g.restore();
-      if (m.label && arr === 1) tag(m.label, x, base() + 40 + j * 12, 84);
-    });
+    const lean = step === 'lower' ? ease(run(at.lid, 450)) : step === 'fill' ? 1 - ease(run(at.land, 450)) : 0, jump = 4 * hump(run(at.land, 300)), lifted = run(at.raise, 1200, 800), lift = Math.min(1, lifted * 7, (1 - lifted) * 7), nods = step === 'words' && line > 0 ? line % D.crowd.length : -1, nod = hump(run(at.nod, 600));
+    for (const { m, i, side, j, tx } of standing()) {
+      const arr = clamp(came * 1.5 - i * .12, 0, 1), x = lerp(side < 0 ? -60 : W + 60, tx, arr), y = base() + 20 + j * 12, hop = arr < 1 && !calm ? Math.abs(Math.sin(arr * 26)) * 12 : jump, mine = i === nods ? nod : 0;
+      const ex = gx() - x, ey = boxAt() - 20 - (y - 32), far = Math.hypot(ex, ey) || 1, gaze = step === 'lower' ? [ex / far * 2.4 * lean, ey / far * 2.4 * lean] : null;
+      g.save(); g.translate(x, y - hop); g.rotate((calm ? 0 : Math.sin(T * 1.1 + i * 1.7) * .035) - side * (lean * .087 + mine * .26)); g.scale(.71, .71); shade(2, 13, 32); if (sky === 'rain' && i % 2 === 0) umbrella(i);
+      legs(); thing({ look: m.look }, T, { k: i, tear: i % 2 === 0 && step !== 'done' || i === nods, shut: step === 'fill' && i % 3 === 0 || mine > .3, gaze }); g.translate(0, -13 * lift); hat(i, m.look); g.restore();
+      if (m.label && arr === 1) tag(m.label, x, y + 20, 84);
+    }
   }
   function tag(t, x, y, w) { font(11.5); const m = Math.min(w, g.measureText(t).width) + 10; const X = clamp(x, m / 2 + 3, W - m / 2 - 3); P('rgba(43,20,54,.72)', () => g.roundRect(X - m / 2, y - 9, m, 14, 7)); g.fillStyle = '#ffe9d2'; g.textAlign = 'center'; fit(t, X, y + 1.8, w, 11.5, 8); }
-  const HX = 54, hole = () => { P('#4a2c25', () => g.ellipse(gx(), base() + 20, HX + 9, 17, 0, 0, 7)); P('#1f0f1c', () => g.ellipse(gx(), base() + 21, HX, 13, 0, 0, 7)); };
+  const HX = 54, hole = (q = 1) => { P('#4a2c25', () => g.ellipse(gx(), base() + 20, (HX + 9) * q, 17 * q, 0, 0, 7)); P('#1f0f1c', () => g.ellipse(gx(), base() + 21, HX * q, 13 * q, 0, 0, 7)); };
+  /** Paints something that comes out of the grave or goes down into it. */
+  const pit = f => { g.save(); g.beginPath(); g.rect(0, 0, W, base() + 21); g.ellipse(gx(), base() + 21, HX, 13, 0, 0, Math.PI); g.clip(); f(); g.restore(); };
   function pile(a) {
     if (a <= 0) return; const x = gx(), y = base() + 22;
     P('#5d382b', () => { g.moveTo(x - HX - 10, y + 6); g.quadraticCurveTo(x - 34, y - 8 - 24 * a, x, y - 10 - 24 * a); g.quadraticCurveTo(x + 34, y - 8 - 24 * a, x + HX + 10, y + 6); g.quadraticCurveTo(x, y + 20, x - HX - 10, y + 6); });
     P('#7a4c38', () => { g.moveTo(x - HX + 4, y); g.quadraticCurveTo(x - 26, y - 8 - 22 * a, x - 2, y - 9 - 22 * a); g.quadraticCurveTo(x + 4, y - 6, x - HX + 4, y); });
     for (let i = 0; i < 14; i++) P(i & 1 ? '#42261f' : '#8d5c45', () => g.arc(x - 46 + i * 7, y + 2 - Math.sin(i / 13 * 3.14) * 18 * a + i * 5 % 7, 2.2, 0, 7));
   }
-  function box(y, lid) {
-    g.save(); g.translate(gx(), y); P('#b9774a', () => g.roundRect(-46, -40, 92, 42, 3)); P('#9a5e38', () => g.roundRect(-46, -10, 92, 12, 3));
-    if (!lid) { P('#6e3f26', () => g.roundRect(-41, -44, 82, 12, 2)); g.save(); g.beginPath(); g.rect(-70, -160, 140, 126); g.clip(); g.translate(0, -16); g.scale(.86, .86); thing(D, T, { shut: true }); g.restore(); P('#b9774a', () => g.rect(-46, -36, 92, 30)); }
-    else { P('#d18f5e', () => g.roundRect(-50, -50, 100, 16, 3)); L('#c43c5c', 5, () => { g.moveTo(0, -50); g.lineTo(0, 2); }); P('#c43c5c', () => { g.ellipse(-9, -55, 10, 6, .5, 0, 7); g.ellipse(9, -55, 10, 6, -.5, 0, 7); }); }
-    if (!lid) { g.fillStyle = '#4a2414'; g.textAlign = 'center'; const n = wrap(D.name, 82, 13, 2, 8.5); n.lines.forEach((l, i) => g.fillText(l, 0, -14 + (i - (n.lines.length - 1) / 2) * n.px)); } g.restore();
+  /** The open box on `y`, with the departed in it. */
+  const box = y => { back(y); inside(y - 16, .86, y - 34, true); front(y); };
+  const back = y => { const x = gx(); P('#b9774a', () => g.roundRect(x - 46, y - 40, 92, 42, 3)); P('#6e3f26', () => g.roundRect(x - 41, y - 44, 82, 12, 2)); };
+  /** The departed, standing on `y`; nothing below `edge`, the front of the box, is seen. */
+  const inside = (y, s, edge, shut) => { g.save(); g.beginPath(); g.rect(gx() - 90, 0, 180, edge); g.clip(); g.translate(gx(), y); g.scale(s, s); thing(D, T, { shut }); g.restore(); };
+  /** The front of the box; `ink` is how strongly the name on it shows. */
+  function front(y, ink = 1) {
+    const x = gx(); P('#b9774a', () => g.rect(x - 46, y - 36, 92, 30)); P('#9a5e38', () => g.roundRect(x - 46, y - 10, 92, 12, 3)); if (!ink) return;
+    g.save(); g.globalAlpha = ink; g.fillStyle = '#4a2414'; g.textAlign = 'center'; const n = wrap(D.name, 82, 13, 2, 8.5); n.lines.forEach((l, i) => g.fillText(l, x, y - 14 + (i - (n.lines.length - 1) / 2) * n.px)); g.restore();
   }
+  /** Begin: the grave opens, the departed goes to its place, and the box comes up around it. */
+  function opening(p, y) {
+    const q = slow(clamp(p / .55, 0, 1)), up = slow(clamp((p - .35) / .65, 0, 1)), low = y + 66 * (1 - up), feet = lerp(base() + 50, y - 16, q);
+    if (up) pit(() => back(low)); g.save(); g.translate(gx(), feet); shade(3, 1, 46, 1 - q); g.restore(); inside(feet, lerp(1.25, .86, q), up ? low - 34 : H, false); if (up) pit(() => front(low));
+  }
+  /** Close the lid: it drops on the box, pushing the departed down out of sight, and then the bow pops up. */
+  function shutBox(y) {
+    const fall = run(at.lid, 450) ** 2, squash = hump(run(at.lid, 90, 450)), bow = pop(run(at.lid, 250, 450), 1.15), x = gx();
+    g.save(); g.translate(x, y + 2); g.scale(1 + .04 * squash, 1 - .08 * squash); g.translate(-x, -y - 2);
+    if (fall < 1) { back(y); inside(y - 16 + 60 * fall, .86, y - 34, true); } else P('#b9774a', () => g.roundRect(x - 46, y - 40, 92, 42, 3));
+    front(y, 1 - fall); g.globalAlpha = Math.min(1, run(at.lid, 90)); P('#d18f5e', () => g.roundRect(x - 50, y - 50 - 30 * (1 - fall), 100, 16, 3)); g.globalAlpha = 1;
+    if (bow) { L('#c43c5c', 5, () => { g.moveTo(x, y - 50); g.lineTo(x, y - 50 + 52 * Math.min(1, bow)); }); g.translate(x, y - 52); g.scale(bow, bow); P('#c43c5c', () => { g.ellipse(-9, -3, 10, 6, .5, 0, 7); g.ellipse(9, -3, 10, 6, -.5, 0, 7); }); }
+    g.restore();
+  }
+  /** Dust, never more than 24 puffs at once. */
+  const puff = (n, x, y, wide) => { for (let i = 0; i < n && !calm && puffs.length < 24; i++) { const s = Math.random() < .5 ? -1 : 1; puffs.push({ x: x + s * wide * (.4 + .6 * Math.random()), y: y + Math.random() * 8, vx: s * (8 + Math.random() * 26), vy: -8 - Math.random() * 18, r: 3.5 + Math.random() * 4, t: 0 }); } };
+  const dust = () => { for (const p of puffs) { g.globalAlpha = .55 * (1 - p.t); P('#cbb09a', () => g.arc(p.x, p.y, p.r * (1 + p.t), 0, 7)); } g.globalAlpha = 1; };
   /** A paint that fails is skipped, and only the first one is reported. Restoring more often than was saved does nothing, so this always gets back to where it began. */
   let told = false; const paint = still => { ctx.save(); try { draw(still); ctx.restore(); } catch (e) { for (let i = 0; i < 40; i++) ctx.restore(); if (!told) console.error(e); told = true; } };
+  const spareSheet = el('canvas');
   function draw(still) {
-    paintOn(ctx); const r = cv.width / W; g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, W, C); view(still); if (!still) bank(W, C, H, D.sky);
+    paintOn(ctx); const r = cv.width / W; g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, W, C); if (D.sky !== sky) { was = sky; sky = D.sky; turned = clock; }
+    const now = run(turned, 600), hills = kind => hill(W, H, base(), calm ? 0 : T, kind, calm, mode === 'cemetery', hour());
+    g.save(); g.translate(0, 3 * hump(run(at.land, 120))); hy = hills(sky);
+    // a change of sky: the old one is painted on a sheet of its own and fades out over the new one
+    if (now < 1) { spareSheet.width = cv.width; spareSheet.height = cv.height; const u = spareSheet.getContext('2d'); u.setTransform(r, 0, 0, r, 0, 0); paintOn(u); hills(was); paintOn(ctx); g.globalAlpha = 1 - now; g.drawImage(spareSheet, 0, 0, W, C); g.globalAlpha = 1; }
+    view(still); g.globalAlpha = now; weather(W, H, T, sky, calm, hour()); if (now < 1) { g.globalAlpha = 1 - now; weather(W, H, T, was, calm, hour()); } g.restore();
+    if (!still) { bank(W, C, H, sky); if (now < 1) { g.globalAlpha = 1 - now; bank(W, C, H, was); g.globalAlpha = 1; } } vignette(W, still ? H : C);
+    if (mode === 'cemetery') { g.fillStyle = sky === 'noon' || sky === 'snow' ? '#2b1436' : '#ffe9d2'; g.textAlign = 'left'; g.font = '600 27px "Grenze Gotisch", Grenze, Georgia, serif'; g.fillText(D.title, 16, 34, W - 80); }
   }
   /** What gets saved: the scene as it stands, without the bank, whose words are not part of the picture. */
   function picture() { paint(true); const p = el('canvas', { width: cv.width, height: Math.round(cv.width / W * H) }); p.getContext('2d').drawImage(cv, 0, 0); paint(); return p; }
   function view(still) {
-    const b = base(), x = gx(); hy = hill(W, H, b, calm ? 0 : T, D.sky, calm, mode === 'cemetery');
+    const b = base(), x = gx();
     if (mode === 'cemetery') {
-      font(27); g.fillStyle = D.sky === 'noon' || D.sky === 'snow' ? '#2b1436' : '#ffe9d2'; g.textAlign = 'left'; g.font = '600 27px "Grenze Gotisch", Grenze, Georgia, serif'; g.fillText(D.title, 16, 34, W - 80);
       for (const p of plots()) { if (p.i === pick) { g.save(); g.shadowBlur = 0; P('rgba(255,226,168,.55)', () => g.ellipse(p.x - 2, p.y - 38 * p.s, 44 * p.s, 54 * p.s, 0, 0, 7)); g.restore(); } slab({ ...p.v, when: years(p.v) }, p.x, p.y - (p.i === pick && !calm ? 3 : 0), p.s); }
-      return weather(W, H, T, D.sky, calm);
+      return;
     }
-    if (mode === 'wait') { g.save(); g.translate(x, b + 44); g.scale(.9, .9); P('rgba(30,15,35,.35)', () => g.ellipse(2, 13, 32, 6, 0, 0, 7)); legs(); thing({ look: 'mug' }, T, {}); hat(1, 'mug'); g.restore(); return weather(W, H, T, D.sky, calm); }
-    if (step === 'arrive') { crowd(); g.save(); g.translate(x, b + 50); g.scale(1.25, 1.25); P('rgba(30,15,35,.4)', () => g.ellipse(3, 1, 46, 8, 0, 0, 7)); thing(D, T, {}); g.restore(); }
-    if (step === 'words') { hole(); crowd(); box(b - 8 + (calm ? 0 : Math.sin(T * 1.4) * 1.5)); }
-    if (step === 'lower') { hole(); g.save(); g.beginPath(); g.rect(0, 0, W, b + 21); g.ellipse(x, b + 21, HX, 13, 0, 0, Math.PI); g.clip(); const y = b - 34 + drop * 100; L('#ffe2a8', 2.5, () => { g.moveTo(x - 34, y - 40); g.lineTo(x - 90, b - 118); g.moveTo(x + 34, y - 40); g.lineTo(x + 90, b - 118); }); box(y, true); g.restore(); crowd(); }
-    if (step === 'fill') { if (soil < .2) hole(); pile(Math.max(.001, soil)); crowd(); for (const c of clods) P(c.k ? '#7a4c38' : '#5d382b', () => g.arc(c.x, c.y, c.r, 0, 7)); }
+    if (mode === 'wait') { g.save(); g.translate(x, b + 44); g.scale(.9, .9); shade(2, 13, 32); legs(); thing({ look: 'mug' }, T, {}); hat(1, 'mug'); g.restore(); return; }
+    if (step === 'arrive') { crowd(); g.save(); g.translate(x, b + 50); g.scale(1.25, 1.25); shade(3, 1, 46); thing(D, T, {}); g.restore(); }
+    if (step === 'words') { const p = run(at.begin, 900), y = b - 8 + (calm ? 0 : Math.sin(T * 1.4) * 1.5); hole(slow(run(at.begin, 400))); crowd(); if (p < 1) opening(p, y); else box(y); }
+    if (step === 'lower') { const y = boxAt(); hole(); pit(() => { g.globalAlpha = run(at.lid, 250, 450); L('#ffe2a8', 2.5, () => { g.moveTo(x - 34, y - 40); g.lineTo(x - 90, b - 118); g.moveTo(x + 34, y - 40); g.lineTo(x + 90, b - 118); }); g.globalAlpha = 1; shutBox(y); }); crowd(); }
+    if (step === 'fill') { if (soil < .2) hole(); pile(Math.max(.001, soil)); crowd(); dust(); for (const c of clods) P(c.k ? '#7a4c38' : '#5d382b', () => g.arc(c.x, c.y, c.r, 0, 7)); }
     if (step === 'flowers' || step === 'done') {
       crowd(); const alive = !!LAST[D.status];
       if (stone > 0) {
@@ -132,7 +199,9 @@ export function start(host = {}) {
         g.save(); g.beginPath(); g.rect(0, 0, W, b + 12); g.clip(); slab({ ...D, when: years(D) }, x, b + 6 + (1 - stone) * 150, 1.75); g.restore();
         if (alive && up >= 1 && !still) { font(15); const t = LAST[D.status], w = g.measureText(t).width + 20, X = clamp(x + 108, w / 2 + 4, W - w / 2 - 4), Y = b - 138; P('#fff8f0', () => { g.roundRect(X - w / 2, Y - 14, w, 26, 13); g.moveTo(x + 78, Y + 10); g.lineTo(x + 74, Y + 24); g.lineTo(x + 92, Y + 10); }); g.fillStyle = '#2b1436'; g.textAlign = 'center'; g.fillText(t, X, Y + 4); }
       }
-      pile(stone > 0 ? .35 : 1); for (const f of flowers) flower(f.x * W, b + f.y, f.k, 1.05);
+      const swell = 1 + .06 * hump(run(at.soil, 300)); g.save(); g.translate(x, b + 28); g.scale(swell, swell); g.translate(-x, -b - 28); pile(1 - .65 * stone); g.restore(); dust();
+      if (laid !== null) standing().forEach(({ i, side, j }, n) => flower(x + side * (71 - j * 17), b + 30 + j * 10, i + 1, .95, run(laid, 600, n * 600)));
+      for (const f of flowers) flower(f.x * W, b + f.y, f.k, 1.05, run(f.t, 600));
     }
     weather(W, H, T, D.sky, calm);
   }
@@ -140,7 +209,7 @@ export function start(host = {}) {
   /* ---------- hands ---------- */
   const spot = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / S, (e.clientY - r.top) / S]; };
   cv.addEventListener('pointerdown', e => {
-    const [x, y] = spot(e); held = [x, y, drop]; try { cv.setPointerCapture(e.pointerId); } catch { /* fine without */ }
+    if (step === 'lower' || step === 'fill') settle(); const [x, y] = spot(e); held = [x, y, drop]; try { cv.setPointerCapture(e.pointerId); } catch { /* fine without */ }
     if (mode === 'cemetery') { const h = plots().filter(p => Math.abs(p.x - x) < 28 && y < p.y + 6 && y > p.y - 82 * p.s).pop(); if (h) visit(h.i); }
   });
   cv.addEventListener('pointermove', e => {
@@ -149,13 +218,13 @@ export function start(host = {}) {
     if (step === 'fill' && !auto && Math.abs(x - gx()) < 130 && Math.abs(y - base()) < 120) { const m = Math.hypot(x - held[0], y - held[1]); held = [x, y, 0]; throwIn(m); }
   });
   cv.addEventListener('pointerup', e => {
-    const h = held; held = null; if (!h || mode !== 'funeral' || step !== 'flowers' || flowers.length >= 40) return; const [x, y] = spot(e); if (Math.hypot(x - h[0], y - h[1]) > 14) return;
-    flowers.push({ x: x / W, y: clamp(y - base() + 10, 12, 76), k: flowers.length }); note([523, 587, 659, 784, 880][flowers.length % 5], 0, .08, 1); need = true;
+    const h = held; held = null; if (!h || mode !== 'funeral' || step !== 'flowers') return; const [x, y] = spot(e); if (Math.hypot(x - h[0], y - h[1]) > 14) return;
+    plant(x / W, clamp(y - base() + 10, 12, 76));
   });
   cv.addEventListener('pointercancel', () => { held = null; });
-  const landed = () => { if (step !== 'lower') return; held = null; auto = false; soil = 0; clods = []; note(82, 0, .3, .5); go('fill'); };
+  const landed = () => { if (step !== 'lower') return; held = null; auto = false; soil = 0; clods = []; at.land = clock; puff(8, gx(), base() + 14, HX); note(82, 0, .3, .5); buzz(); go('fill'); };
   const throwIn = m => { soil = Math.min(1, soil + m / 700); for (let i = 0; i < Math.min(5, m / 3) && clods.length < 90; i++) clods.push({ x: gx() + (Math.random() - .5) * 90, y: base() - 70 - Math.random() * 40, v: 0, r: 2 + Math.random() * 3.5, k: i & 1 }); if (Math.random() < .25) note(70 + Math.random() * 30, 0, .12, .14); if (soil >= 1) filled(); };
-  const filled = () => { if (step !== 'fill') return; auto = false; held = null; stone = 0; chord(3); go('flowers'); };
+  const filled = () => { if (step !== 'fill') return; auto = false; held = null; stone = 0; at.soil = clock; chord(3); go('flowers'); };
   $('file').onchange = () => {
     const f = $('file').files?.[0]; if (!f) return; const u = URL.createObjectURL(f), i = new Image();
     i.onload = () => { const c = el('canvas', { width: 360, height: 360 }), m = Math.min(i.naturalWidth, i.naturalHeight); c.getContext('2d').drawImage(i, (i.naturalWidth - m) / 2, (i.naturalHeight - m) / 2, m, m, 0, 0, 360, 360); D.photo = c; URL.revokeObjectURL(u); say(D.name, 'The photo stays in this window.', true); need = true; };
@@ -164,15 +233,16 @@ export function start(host = {}) {
 
   let last = 0;
   function loop(t) {
-    const dt = Math.min(.05, (t - last) / 1000 || 0); last = t;
+    const gone = (t - last) / 1000 || 0, dt = Math.min(.05, gone); last = t;
     if (!document.hidden) {
-      T += calm ? 0 : dt;
+      T += calm ? 0 : dt; clock += Math.min(.25, gone); // so that changes keep their length where frames are slow
       if (mode === 'funeral') {
         if (came < 1) { came = Math.min(1, came + dt * .5); need = true; }
         if (auto && step === 'lower') { drop += dt * .6; if (drop >= 1) landed(); }
         if (auto && step === 'fill') throwIn(dt * 380);
-        if (step === 'done' && stone < 1) stone = Math.min(1, stone + dt * .7); else if (step === 'done' && up < 1) { up = Math.min(1, up + dt * 1.2); need = true; }
+        if (step === 'done' && stone < 1) { stone += dt / 1.4; if (stone >= 1) stands(); else if (Math.random() < dt * 24) puff(1, gx(), base() + 4, 50); } else if (step === 'done' && up < 1) { up = Math.min(1, up + dt * 1.2); need = true; }
         for (const c of clods) { c.v += dt * 620; c.y += c.v * dt; } clods = clods.filter(c => c.y < base() + 10);
+        for (const p of puffs) { p.t += dt * 2; p.x += p.vx * dt; p.y += p.vy * dt; } puffs = puffs.filter(p => p.t < 1);
       }
       if (!calm || need || clods.length || auto) { need = false; paint(); }
     }
@@ -202,8 +272,8 @@ export function start(host = {}) {
     funeral(v, saved) {
       D = { ...tidy(v), sky: v.sky || 'dusk', eulogy: (v.eulogy || []).map(String).filter(Boolean) }; if (!D.eulogy.length) D.eulogy = [`We are here for ${D.name}.`];
       const m = (v.mourners || []).filter(q => THINGS[q?.look]).slice(0, 4); D.crowd = m.length ? m : CROWD.filter(k => k !== v.look).slice(0, 4).map(look => ({ look }));
-      mode = 'funeral'; flowers = []; came = calm ? 1 : 0; line = drop = soil = stone = up = measured = 0; layout(layout.last);
-      if (saved?.v === 1 && saved.step === 'done') { flowers = (saved.flowers || []).filter(f => f.x >= 0 && f.x <= 1).slice(0, 40); came = stone = up = 1; go('done', true); } else go('arrive', true);
+      mode = 'funeral'; step = 'arrive'; flowers = []; clods = []; settle(); laid = null; came = calm ? 1 : 0; line = drop = soil = stone = up = measured = 0; layout(layout.last);
+      if (saved?.v === 1 && saved.step === 'done') { flowers = (saved.flowers || []).filter(f => f.x >= 0 && f.x <= 1).slice(0, 40).map(f => ({ ...f, t: OVER })); laid = OVER; came = stone = up = 1; go('done', true); } else go('arrive', true);
     },
     cemetery(v) { D = { ...v, title: String(v.title || 'Cemetery'), sky: v.sky || 'dusk', graves: (v.graves || []).map(tidy) }; if (!D.graves.length) return this.trouble('There is nobody here yet.'); mode = 'cemetery'; pick = measured = 0; layout(layout.last); go('visit', true); },
     trouble(t) { mode = 'wait'; say(t); acts(); },

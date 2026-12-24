@@ -20,12 +20,14 @@ const pixels = s => { const c = createCanvas(s.width, s.height).getContext('2d')
 const until = async (f, ms = 12000) => { for (const t = Date.now(); Date.now() - t < ms; await wait(50)) if (f()) return; };
 async function full(name, f, o) {
   const ui = await open('hold_funeral', f, o), shots = []; assert.match(ui.first, /coat/); assert.ok(ui.text().startsWith(f.name)); await wait(2300); shots.push(await ui.shot());
-  ui.press('Begin'); for (const [i, l] of f.eulogy.entries()) { assert.equal(ui.text(), l); if (i === 0) { await wait(50); shots.push(await ui.shot()); } ui.press(i < f.eulogy.length - 1 ? 'Go on' : 'Close the lid'); }
+  ui.press('Begin'); for (const [i, l] of f.eulogy.entries()) { assert.equal(ui.text(), l); if (i === 0) { await wait(1300); shots.push(await ui.shot()); } ui.press(i < f.eulogy.length - 1 ? 'Go on' : 'Close the lid'); }
   button(ui, 'Lower the box').focus(); ui.press('Lower the box'); busy(ui, 'Lower the box'); await wait(700); shots.push(await ui.shot()); await until(() => /Now the earth/.test(ui.text())); assert.match(ui.text(), /Now the earth/); assert.equal(focused(ui), 'Fill it in');
   if (o?.rub) { ui.touch('pointerdown', 195, 220); for (let i = 0; i < 40; i++) ui.touch('pointermove', i % 2 ? 230 : 160, 220); ui.touch('pointerup', 195, 220); } else { ui.press('Fill it in'); busy(ui, 'Fill it in'); await wait(900); shots.push(await ui.shot()); await until(() => /Leave a flower/.test(ui.text())); }
   assert.match(ui.text(), /Leave a flower/); for (const x of [150, 185, 215, 240]) { ui.touch('pointerdown', x, 300); ui.touch('pointerup', x, 300); }
+  await wait(1300); shots.push(await ui.shot());
   ui.press('Raise the stone'); await wait(4200); shots.push(await ui.shot()); assert.ok(ui.text().startsWith(f.epitaph)); assert.match(ui.log.context[0], /left 4 flowers/); assert.equal(ui.log.state.flowers.length, 4);
   ui.press('Save the picture'); await wait(80); assert.match(ui.log.files[0].uri, /\.png$/); assert.ok(ui.log.files[0].blob.length > 1000);
+  if (f.sky === 'dusk') { const [first, last] = [shots[0], shots.at(-1)].map(s => pixels(s).subarray(0, 3).join()); assert.notEqual(first, last, 'the sky should move on between the arrival and the stone'); }
   await sheet(name, shots); assert.deepEqual(ui.errors, []); console.log(`ok   ${name}: whole ceremony, ${ui.log.files[0].uri}`); return ui;
 }
 {
@@ -33,7 +35,17 @@ async function full(name, f, o) {
   paintOn(createCanvas(10, 10).getContext('2d')); for (const f of [RUNNERS, REPO, MEETING]) { const n = wrap(f.name, 82, 13, 2, 8.5); assert.equal(n.cut, false, `${f.name} is cut on the box`); assert.ok(n.lines.length <= 2); }
   const long = wrap('A very long name indeed, longer than any box could ever hold', 82, 13, 2, 8.5); assert.ok(long.cut && long.px === 8.5 && long.lines.length === 2 && long.lines[1].endsWith('…')); console.log('ok   sample names fit on the box');
 }
+const frames = ui => new Promise(r => ui.win.requestAnimationFrame(() => ui.win.requestAnimationFrame(r)));
 await Promise.all([
+  (async () => { const ui = await open('hold_funeral', MEETING); for (const b of ['Begin', 'Go on', 'Go on', 'Go on', 'Close the lid', 'Lower the box']) ui.press(b); await until(() => button(ui, 'Fill it in')); ui.press('Fill it in'); await until(() => button(ui, 'Raise the stone')); for (const b of ['Leave a flower', 'Raise the stone', 'Save the picture']) ui.press(b);
+    assert.ok(ui.text().startsWith(MEETING.epitaph)); await wait(400); assert.deepEqual(ui.errors, []); console.log('ok   pressing on without waiting reaches the stone'); })(),
+  (async () => { const upTo = async () => { const ui = await open('hold_funeral', RUNNERS, { reduced: true }); for (const b of ['Begin', 'Go on', 'Go on', 'Go on', 'Close the lid', 'Lower the box', 'Fill it in']) ui.press(b); return ui; };
+    const one = await upTo(); one.press('Leave a flower'); one.press('Raise the stone'); await wait(40); assert.match(one.log.context[0], /left 1 flower\./); assert.equal(one.log.state.flowers.length, 1, 'only the person’s own flower is saved');
+    const all = await upTo(); for (let i = 0; i < 40; i++) { assert.doesNotMatch(all.text(), /plenty/); all.press('Leave a flower'); } assert.match(all.text(), /That is plenty\./); busy(all, 'Leave a flower'); all.touch('pointerdown', 195, 300); all.touch('pointerup', 195, 300); all.press('Raise the stone'); await wait(40);
+    assert.match(all.log.context[0], /left 40 flowers/); assert.equal(new Set(all.log.state.flowers.map(f => `${f.x} ${f.y}`)).size, 40, 'no two flowers in one spot'); assert.deepEqual([...one.errors, ...all.errors], []); console.log('ok   Leave a flower, once and until it is plenty'); })(),
+  (async () => { const ui = await open('hold_funeral', MEETING, { reduced: true }); for (const b of ['Begin', 'Go on', 'Go on', 'Go on', 'Close the lid']) ui.press(b); await frames(ui); let before = pixels(await ui.shot());
+    for (const b of ['Lower the box', 'Raise the stone']) { if (b === 'Raise the stone') { ui.press('Fill it in'); await frames(ui); before = pixels(await ui.shot()); } ui.press(b); await frames(ui); await wait(50); const soon = pixels(await ui.shot()); assert.ok(!soon.equals(before), `${b} changed nothing`); await wait(2000); assert.ok(soon.equals(pixels(await ui.shot())), `something still moved after ${b}`); }
+    assert.deepEqual(ui.errors, []); console.log('ok   reduced motion shows the end of every change at once'); })(),
   (async () => { const tall = async f => { const ui = await open('hold_funeral', f, { w: 320 }), $ = ui.$; assert.ok($('stage').contains($('band')) && $('band').contains($('say')) && $('band').contains($('acts')), 'the words and buttons belong on the picture');
       ui.press('Begin'); const seen = f.eulogy.map((l, i) => { assert.equal(ui.text(), l); const h = $('stage').style.height, say = $('say').style.minHeight; assert.equal(parseFloat(h), 290 + parseFloat(say) + 62); ui.press(i < f.eulogy.length - 1 ? 'Go on' : 'Close the lid'); return h; }); assert.equal(new Set(seen).size, 1, `the card changes height: ${seen}`); assert.deepEqual(ui.errors, []); return parseFloat(seen[0]); };
     const short = await tall(REPO), long = await tall({ ...REPO, eulogy: ['Short.', 'It had one more thing to say. '.repeat(6).trim(), 'Short again.'] }); assert.ok(long > short, `a long line needs a taller card, ${long} and ${short}`); console.log(`ok   one card height for the whole eulogy, ${short} and ${long} px`); })(),

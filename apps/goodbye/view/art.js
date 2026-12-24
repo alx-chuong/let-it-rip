@@ -5,6 +5,8 @@ export const P = (c, f) => { g.beginPath(); f(); g.fillStyle = c; g.fill(); };
 export const L = (c, w, f) => { g.beginPath(); f(); g.strokeStyle = c; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.stroke(); };
 const R = (x, y, w, h, r) => g.roundRect(x, y, w, h, r);
 const INK = '#2b1436';
+/** Shapes for a change that runs from 0 to 1: there and back, slowing down, and growing past full size before it settles. */
+export const hump = p => Math.sin(Math.PI * p), slow = p => 1 - (1 - p) ** 3, pop = (p, top) => p < .6 ? top * slow(p / .6) : top + (1 - top) * (p - .6) / .4;
 
 /* Ready-made things: about 80 tall, standing on y=0. Each returns where its face goes. */
 export const THINGS = {
@@ -25,11 +27,12 @@ export const THINGS = {
 };
 const HAT = { sock: [1, -84, .9], mug: [0, -66, 1], toaster: [-4, -57, 1], phone: [0, -83, .9], shoe: [-28, -48, .8], jacket: [0, -84, .8], plant: [0, -82, .8], bear: [0, -82, 1], kettle: [0, -72, .9], document: [-4, -83, .9], folder: [-24, -61, .8], laptop: [0, -65, .95], app: [-8, -77, .95], robot: [-10, -73, .7] };
 
+/** `o.gaze` moves the eyes by [x, y]. */
 export function face(x, y, t, o = {}) {
-  const ink = o.ink || INK, blink = (t * .37 + Math.abs(x) * .013 + (o.k || 0) * .31) % 1 < .035;
+  const [ex, ey] = o.gaze || [0, 0], ink = o.ink || INK, blink = (t * .37 + Math.abs(x) * .013 + (o.k || 0) * .31) % 1 < .035;
   for (const s of [-1, 1]) {
     if (blink || o.shut) L(ink, 2.6, () => g.arc(x + s * 9, y - 1, 4, .25, 2.9));
-    else { P(ink, () => g.arc(x + s * 9, y, 4.2, 0, 7)); P(o.ink ? INK : '#fff', () => g.arc(x + s * 9 - 1.3, y - 1.5, 1.4, 0, 7)); }
+    else { P(ink, () => g.arc(x + s * 9 + ex, y + ey, 4.2, 0, 7)); P(o.ink ? INK : '#fff', () => g.arc(x + s * 9 - 1.3 + ex * 1.6, y - 1.5 + ey * 1.6, 1.4, 0, 7)); }
     L(ink, 2, () => { g.moveTo(x + s * 5, y - (o.happy ? 9 : 10)); g.lineTo(x + s * 13, y - (o.happy ? 10 : 7.5)); });
   }
   L(ink, 2.4, () => o.happy ? g.arc(x, y + 6, 5, .35, Math.PI - .35) : g.arc(x, y + 13, 4.5, Math.PI + .35, -.35));
@@ -73,6 +76,11 @@ export function hat(k, look) {
   else { P(INK, () => g.ellipse(0, 0, 28, 6, 0, 0, 7)); P(INK, () => g.arc(0, 0, 14, Math.PI, 0)); P('#ff9d8a', () => g.arc(11, -6, 5.5, 0, 7)); P('#ffd9a0', () => g.arc(11, -6, 2.2, 0, 7)); }
   g.restore();
 }
+/** An open umbrella over someone who stands on y=0. */
+export function umbrella(k) {
+  L(INK, 3, () => { g.moveTo(30, -14); g.lineTo(8, -160); }); P(k % 4 ? '#5a3f7d' : '#a8324f', () => { g.moveTo(-44, -112); g.quadraticCurveTo(-36, -156, 6, -158); g.quadraticCurveTo(48, -156, 56, -112); for (const x of [31, 6, -19, -44]) g.quadraticCurveTo(x + 12.5, -121, x, -112); });
+  L('rgba(255,233,210,.28)', 1.6, () => { for (const x of [-19, 6, 31]) { g.moveTo(6, -158); g.quadraticCurveTo(x, -146, x, -113); } });
+}
 export const font = (px, w = 600) => { g.font = `${w} ${px}px Grenze, Georgia, serif`; };
 export function fit(t, x, y, w, px, min = 6) {
   do font(px); while (g.measureText(t).width > w && (px -= .5) > min);
@@ -115,31 +123,49 @@ export function slab(v, x, y, s, t = 0) {
   ls.forEach((l, i) => fit(l, -3.5, (ls.length > 1 ? -28 : -23) + i * 9, 46, 9.5, 5)); if (v.when) fit(v.when, -3.5, -9, 46, 8, 5);
   g.restore();
 }
-export function flower(x, y, k, s = 1) {
-  const c = ['#ffd9a0', '#ff9d8a', '#fff3e4', '#f2789a', '#c9a5f0'][k % 5]; g.save(); g.translate(x, y); g.scale(s, s);
-  L('#8fae5a', 2.4, () => { g.moveTo(0, 0); g.quadraticCurveTo(k % 2 ? 4 : -4, -12, 0, -22); }); P('#8fae5a', () => g.ellipse(5, -9, 6, 2.6, -.6, 0, 7));
-  for (let i = 0; i < 6; i++) P(c, () => g.ellipse(6 * Math.cos(i * 1.047), -24 + 6 * Math.sin(i * 1.047), 4.4, 4.4, 0, 0, 7)); P('#c43c5c', () => g.arc(0, -24, 3.4, 0, 7)); g.restore();
+/** `p` is how far it has grown: the stem first, then the head opens. */
+export function flower(x, y, k, s = 1, p = 1) {
+  if (p <= 0) return; const stem = Math.min(1, p / .58), head = p <= .58 ? 0 : pop((p - .58) / .42, 1.1);
+  const c = ['#ffd9a0', '#ff9d8a', '#fff3e4', '#f2789a', '#c9a5f0'][k % 5]; g.save(); g.translate(x, y); g.scale(s, s); g.save(); g.scale(stem, stem);
+  L('#8fae5a', 2.4, () => { g.moveTo(0, 0); g.quadraticCurveTo(k % 2 ? 4 : -4, -12, 0, -22); }); P('#8fae5a', () => g.ellipse(5, -9, 6, 2.6, -.6, 0, 7)); g.restore();
+  if (head) { g.translate(0, -24); g.scale(head, head); for (let i = 0; i < 6; i++) P(c, () => g.ellipse(6 * Math.cos(i * 1.047), 6 * Math.sin(i * 1.047), 4.4, 4.4, 0, 0, 7)); P('#c43c5c', () => g.arc(0, 0, 3.4, 0, 7)); } g.restore();
 }
 
 /* ---------- the hill, in five kinds of weather ---------- */
 const SKY = {
-  dusk: { bank: '#21142b', sky: ['#3b1f4a', '#8a3560', '#e8694f', '#ffb36b'], sun: '#ffe2a8', far: ['#b84a62', '#7d3560', '#66294f'], hill: ['#6d6a3f', '#33402f'], rim: 'rgba(255,200,130,.55)', cloud: 'rgba(255,196,150,.38)', stars: 1 },
-  rain: { bank: '#1b2530', sky: ['#39465c', '#566880', '#7f93a3', '#a9b8bd'], sun: 'rgba(225,235,235,.35)', far: ['#6d8090', '#526577', '#3d4f62'], hill: ['#5a7355', '#2d4038'], rim: 'rgba(210,230,220,.4)', cloud: 'rgba(48,60,80,.5)', stars: 0 },
-  night: { bank: '#0a0f24', sky: ['#0e1433', '#1f2a5c', '#3c4684', '#6a6ba6'], sun: '#f4efd6', far: ['#39407a', '#2a2f61', '#1e2249'], hill: ['#33506a', '#142436'], rim: 'rgba(180,200,255,.45)', cloud: 'rgba(120,130,190,.28)', stars: 1.6 },
-  snow: { bank: '#2b3757', sky: ['#6f86b8', '#9aaed2', '#c8d3e6', '#f3e4e4'], sun: '#fff4dc', far: ['#a9b9d6', '#8d9fc4', '#6c80aa'], hill: ['#f4f7fc', '#b6c6e0'], rim: '#fff', cloud: 'rgba(255,255,255,.6)', stars: 0 },
-  noon: { bank: '#1d3a2a', sky: ['#3f9fd6', '#74bfe6', '#a9dcf0', '#e9f6ec'], sun: '#fff0a8', far: ['#8cc4b4', '#64a78f', '#478a70'], hill: ['#8cbf4f', '#4a8a3f'], rim: 'rgba(255,255,210,.7)', cloud: 'rgba(255,255,255,.85)', stars: 0 },
+  dusk: { bank: '#21142b', sky: ['#3b1f4a', '#8a3560', '#e8694f', '#ffb36b'], sun: '#ffe2a8', far: ['#b84a62', '#7d3560', '#66294f'], hill: ['#6d6a3f', '#33402f'], rim: 'rgba(255,200,130,.55)', cloud: 'rgba(255,196,150,.38)' },
+  rain: { bank: '#1b2530', sky: ['#39465c', '#566880', '#7f93a3', '#a9b8bd'], sun: 'rgba(225,235,235,.35)', far: ['#6d8090', '#526577', '#3d4f62'], hill: ['#5a7355', '#2d4038'], rim: 'rgba(210,230,220,.4)', cloud: 'rgba(48,60,80,.5)' },
+  night: { bank: '#0a0f24', sky: ['#0e1433', '#1f2a5c', '#3c4684', '#6a6ba6'], sun: '#f4efd6', far: ['#39407a', '#2a2f61', '#1e2249'], hill: ['#33506a', '#142436'], rim: 'rgba(180,200,255,.45)', cloud: 'rgba(120,130,190,.28)' },
+  snow: { bank: '#2b3757', sky: ['#6f86b8', '#9aaed2', '#c8d3e6', '#f3e4e4'], sun: '#fff4dc', far: ['#a9b9d6', '#8d9fc4', '#6c80aa'], hill: ['#f4f7fc', '#b6c6e0'], rim: '#ffffff', cloud: 'rgba(255,255,255,.6)' },
+  noon: { bank: '#1d3a2a', sky: ['#3f9fd6', '#74bfe6', '#a9dcf0', '#e9f6ec'], sun: '#fff0a8', far: ['#8cc4b4', '#64a78f', '#478a70'], hill: ['#8cbf4f', '#4a8a3f'], rim: 'rgba(255,255,210,.7)', cloud: 'rgba(255,255,255,.85)' },
 };
+// what a sky turns toward as the ceremony goes on, and how far; then the height of its sun or moon above the hill line, first and last
+const TURN = { dusk: ['night', .6], noon: ['dusk', .45], snow: ['night', .3] }, SUN = { dusk: [78, 14], noon: [150, 70], night: [40, 120], rain: [78, 78], snow: [78, 40] };
+const parts = c => c[0] === '#' ? [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)).concat(1) : c.match(/[\d.]+/g).map(Number);
+const blend = (a, b, q) => { const m = parts(a), n = parts(b), at = i => m[i] + (n[i] - m[i]) * q; return `rgba(${Math.round(at(0))},${Math.round(at(1))},${Math.round(at(2))},${+at(3).toFixed(3)})`; };
+const faint = (c, a) => `rgba(${parts(c).slice(0, 3)},${a})`;
+/** The colours of a sky at a point in the ceremony. `day` runs from 0, on arrival, to 1, at the stone. */
+export function light(kind, day = 0) {
+  const name = Object.hasOwn(SKY, kind) ? kind : 'dusk', c = SKY[name], [to, far] = TURN[name] || [name, 0], n = SKY[to], q = far * day, mix = k => Array.isArray(c[k]) ? c[k].map((v, i) => blend(v, n[k][i], q)) : blend(c[k], n[k], q);
+  return {
+    bank: c.bank, sky: mix('sky'), far: mix('far'), cloud: mix('cloud'), ...(name === 'snow' ? { hill: c.hill, rim: c.rim } : { hill: mix('hill'), rim: mix('rim') }),
+    sun: name === 'rain' ? `rgba(225,235,235,${(.35 + .45 * day).toFixed(3)})` : mix('sun'), sunAt: SUN[name][0] + (SUN[name][1] - SUN[name][0]) * day,
+    stars: name === 'night' ? Math.round(26 + 16 * day) : name === 'dusk' ? 26 : 0, glow: name === 'dusk' ? .4 + .6 * day : 1,
+  };
+}
 const rnd = (i, k) => Math.abs(Math.sin(i * k) * 9375.7) % 1;
-export function hill(W, H, base, T, kind, calm, bareHill) {
-  const c = SKY[kind] || SKY.dusk, hy = x => base - 8 - 26 * Math.cos((x - W / 2) / W * 2.6);
-  let q = g.createLinearGradient(0, 0, 0, base); [0, .42, .75, 1].forEach((s, i) => q.addColorStop(s, c.sky[i])); g.fillStyle = q; g.fillRect(0, 0, W, H);
-  const sx = W * .72, sy = base - 78; g.globalAlpha = .25; P(c.sun, () => g.arc(sx, sy, 62, 0, 7)); g.globalAlpha = 1; P(c.sun, () => g.arc(sx, sy, 40, 0, 7));
+export function hill(W, H, base, T, kind, calm, bareHill, day = 0) {
+  const c = light(kind, day), hy = x => base - 8 - 26 * Math.cos((x - W / 2) / W * 2.6);
+  let q = g.createLinearGradient(0, 0, 0, base); [0, .42, .75, 1].forEach((s, i) => q.addColorStop(s, c.sky[i])); g.fillStyle = q; g.fillRect(0, -4, W, H + 4);
+  const sx = W * .72, sy = base - c.sunAt; g.globalAlpha = .25; P(c.sun, () => g.arc(sx, sy, 62, 0, 7)); g.globalAlpha = 1; P(c.sun, () => g.arc(sx, sy, 40, 0, 7));
   if (kind === 'night') P(c.sky[2], () => g.arc(sx + 15, sy - 9, 34, 0, 7));
-  if (c.stars) { for (let i = 0; i < 26 * c.stars; i++) { g.globalAlpha = .35 + .4 * Math.abs(Math.sin(T * .6 + i)); P('#ffe9d2', () => g.arc(rnd(i + 1, 12.99) * W, 8 + rnd(i + 1, 78.2) * base * .4, i % 3 ? 1 : 1.7, 0, 7)); } g.globalAlpha = 1; }
+  if (c.stars) { for (let i = 0; i < c.stars; i++) { g.globalAlpha = (.35 + .4 * Math.abs(Math.sin(T * .6 + i))) * c.glow; P('#ffe9d2', () => g.arc(rnd(i + 1, 12.99) * W, 8 + rnd(i + 1, 78.2) * base * .4, i % 3 ? 1 : 1.7, 0, 7)); } g.globalAlpha = 1; }
   for (const [x, y, w] of [[.1, .36, 120], [.55, .24, 150], [.88, .45, 110]]) { const X = (x * W + T * 2) % (W + 200) - 60, Y = base * y; P(c.cloud, () => { g.ellipse(X, Y, w / 2, 8, 0, 0, 7); g.ellipse(X + w * .16, Y - 7, w / 3.4, 9, 0, 0, 7); }); }
   const ridge = (col, y, a, f, k) => P(col, () => { g.moveTo(0, H); for (let x = 0; x <= W + 8; x += 8) g.lineTo(x, y + a * Math.sin(x * f + k) + a * .5 * Math.sin(x * f * 2.3 + k)); g.lineTo(W, H); });
   ridge(c.far[0], base - 62, 14, .016, 1); ridge(c.far[1], base - 42, 12, .022, 3);
   for (let i = 0; i < W / 45; i++) { const x = (i + .4) * 46, y = base - 44 + 12 * Math.sin(x * .022 + 3) + 6 * Math.sin(x * .0506 + 3); P(c.far[2], () => { g.moveTo(x - 6, y + 8); g.lineTo(x, y - 18 - i * 7 % 11); g.lineTo(x + 6, y + 8); }); }
+  // haze between the far hills and this one
+  q = g.createLinearGradient(0, base - 76, 0, base - 8); q.addColorStop(0, faint(c.sky[3], 0)); q.addColorStop(1, faint(c.sky[3], .45)); g.fillStyle = q; g.fillRect(0, base - 76, W, 76);
   q = g.createLinearGradient(0, base - 40, 0, H); q.addColorStop(0, c.hill[0]); q.addColorStop(1, c.hill[1]);
   P(q, () => { g.moveTo(0, H); for (let x = 0; x <= W + 8; x += 8) g.lineTo(x, hy(x)); g.lineTo(W, H); });
   L(c.rim, 2.5, () => { for (let x = 0; x <= W + 8; x += 8) x ? g.lineTo(x, hy(x) + 1) : g.moveTo(x, hy(x) + 1); });
@@ -153,11 +179,15 @@ export function hill(W, H, base, T, kind, calm, bareHill) {
 }
 /** The dark slope in front, from `top` down to `H`, that the words and buttons sit on. Its edge and grass stay above `top`, so no gap shows. */
 export function bank(W, H, top, kind) {
-  const c = (SKY[kind] || SKY.dusk).bank, y = x => top - 4 + 2.5 * Math.sin(x * .021 + 1) + 1.2 * Math.sin(x * .057);
+  const c = light(kind).bank, y = x => top - 4 + 2.5 * Math.sin(x * .021 + 1) + 1.2 * Math.sin(x * .057);
   P(c, () => { g.moveTo(0, H); for (let x = 0; x <= W + 8; x += 8) g.lineTo(x, y(x)); g.lineTo(W + 8, H); });
   L(c, 1.8, () => { for (let i = 0; i < W / 7; i++) { const x = i * 7 + rnd(i + 1, 12.99) * 6, h = 4 + rnd(i + 1, 78.2) * 6; g.moveTo(x, y(x) + 2); g.quadraticCurveTo(x, y(x) - h / 2, x + (rnd(i + 1, 3.7) - .5) * 7, y(x) - h); } });
 }
-export function weather(W, H, T, kind, calm) {
-  if (kind === 'rain') L('rgba(225,238,245,.5)', 1.3, () => { for (let i = 0; i < W / 5; i++) { const x = rnd(i + 1, 3.7) * (W + 60) - 30, y = (rnd(i + 1, 9.1) * H + (calm ? 0 : T * 420)) % (H + 20) - 10; g.moveTo(x, y); g.lineTo(x - 3, y + 12); } });
+/** Darkens the edges of the card a little, by up to a quarter in the corners. The middle is left exactly as it is. */
+export function vignette(W, H) {
+  g.save(); g.translate(W / 2, H / 2); g.scale(W / 2, H / 2); const q = g.createRadialGradient(0, 0, .74, 0, 0, Math.SQRT2); q.addColorStop(0, 'rgba(16,8,24,0)'); q.addColorStop(1, 'rgba(16,8,24,.25)'); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore();
+}
+export function weather(W, H, T, kind, calm, day = 0) {
+  if (kind === 'rain') L('rgba(225,238,245,.5)', 1.3, () => { for (let i = 0; i < W / 5 * (1 - .7 * day); i++) { const x = rnd(i + 1, 3.7) * (W + 60) - 30, y = (rnd(i + 1, 9.1) * H + (calm ? 0 : T * 420)) % (H + 20) - 10; g.moveTo(x, y); g.lineTo(x - 3, y + 12); } });
   if (kind === 'snow') P('#fff', () => { for (let i = 0; i < W / 6; i++) { const y = (rnd(i + 1, 9.1) * H + (calm ? 0 : T * (18 + i % 5 * 6))) % (H + 10) - 5, x = rnd(i + 1, 3.7) * W + (calm ? 0 : 9 * Math.sin(T + i)); g.moveTo(x + 2, y); g.arc(x, y, 1.2 + i % 3 * .7, 0, 7); } });
 }
