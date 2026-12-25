@@ -2,6 +2,8 @@
   "name": "let-it-rip",
   "version": "0.1.0",
   "private": true,
+  "license": "Apache-2.0",
+  "repository": "github:alx-chuong/let-it-rip",
   "type": "module",
   "description": "Small toys that open inside a Claude chat, in one MCP connector.",
   "engines": {

@@ -115,7 +115,7 @@ At the end the stone is 150 x 200 scene units, standing at the grave. From the t
 
 ## While Claude is writing (postponed)
 
-Not in the first version: Claude Desktop sends nothing while Claude writes, so nobody there would see it (decision 15, `goodbye-view-streaming.md`). Until it is built, the wait looks and behaves as it does today. The design is kept as approved, for when a chat app sends partial input.
+Not in the first version: Claude Desktop sends nothing while Claude writes, so nobody there would see it (decision 15). Until it is built, the wait looks and behaves as it does today. The design is kept as approved, for when a chat app sends partial input.
 
 `preparing(args, complete)` is called with whatever part of the input has arrived; `complete` is true when it is the whole input (`main.js` passes it from `ontoolinput`). Each call carries a full snapshot, and the scene shows the latest one.
 
@@ -224,7 +224,7 @@ The gate is two parts, both needed for the first version.
 
 ## Open questions
 
-None open. Both were settled by the test run of 2026-12-24 in Claude Desktop (`goodbye-view-streaming.md`):
+None open. Both were settled by the test run of 2026-12-24 in Claude Desktop on Windows, one funeral and one cemetery:
 
 - **Does the chat app send partial input for nested lists as they grow, and how often?** Claude Desktop sends none. Other chat apps were not tried; one that does send it is the reason to take up "While Claude is writing" again.
 - **Does the chat's file saving accept the card?** Yes. A 1080 x 1350 picture of about 596 KB was saved whole, and a cancelled save was reported as not saved.

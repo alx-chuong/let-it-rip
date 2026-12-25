@@ -8,6 +8,14 @@
   "author": {
     "name": "Alex Chuong"
   },
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/alx-chuong/let-it-rip.git"
+  },
+  "homepage": "https://github.com/alx-chuong/let-it-rip",
+  "documentation": "https://github.com/alx-chuong/let-it-rip#readme",
+  "support": "https://github.com/alx-chuong/let-it-rip/issues",
   "icon": "icon.png",
   "server": {
     "type": "node",

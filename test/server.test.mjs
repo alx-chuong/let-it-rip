@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import worker from '../dist/hosted/worker.js';
 
 assert.equal(years({ born: '2018' }), 'born 2018'); assert.equal(years({ born: '2018', status: 'dying' }), '2018 – any day now');
-{ const l = readFileSync('dist/bundle/FONT-LICENSE', 'utf8'); assert.match(l, /The Grenze Project Authors/); assert.match(l, /The Grenze Gotisch Project Authors/);
+{ assert.match(readFileSync('dist/bundle/LICENSE', 'utf8'), /Apache License/); const l = readFileSync('dist/bundle/FONT-LICENSE', 'utf8'); assert.match(l, /The Grenze Project Authors/); assert.match(l, /The Grenze Gotisch Project Authors/);
   const t = readFileSync('dist/bundle/THIRD-PARTY-LICENSES', 'utf8'); for (const n of ['zod', '@modelcontextprotocol/server', '@modelcontextprotocol/ext-apps']) assert.ok(t.includes(`${n} `), `no licence for ${n}`); }
 
 async function check(label, transport) {
