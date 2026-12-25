@@ -248,7 +248,7 @@ export function start(host = {}) {
   });
   cv.addEventListener('pointercancel', () => { held = null; });
   const landed = () => { if (step !== 'lower') return; held = null; auto = false; soil = 0; clods = []; at.land = clock; puff(8, gx(), base() + 14, HX); note(82, 0, .3, .5); buzz(); go('fill'); };
-  const throwIn = m => { soil = Math.min(1, soil + m / 700); for (let i = 0; i < Math.min(5, m / 3) && !calm && clods.length < 90; i++) clods.push({ x: gx() + (Math.random() - .5) * 90, y: base() - 70 - Math.random() * 40, v: 0, r: 2 + Math.random() * 3.5, k: i & 1 }); if (Math.random() < .25) note(70 + Math.random() * 30, 0, .12, .14); if (soil >= 1) filled(); };
+  const throwIn = m => { need = true; soil = Math.min(1, soil + m / 700); for (let i = 0; i < Math.min(5, m / 3) && !calm && clods.length < 90; i++) clods.push({ x: gx() + (Math.random() - .5) * 90, y: base() - 70 - Math.random() * 40, v: 0, r: 2 + Math.random() * 3.5, k: i & 1 }); if (Math.random() < .25) note(70 + Math.random() * 30, 0, .12, .14); if (soil >= 1) filled(); };
   const filled = () => { if (step !== 'fill') return; auto = false; held = null; stone = 0; at.soil = clock; chord(3); go('flowers'); };
   $('file').onchange = () => {
     const f = $('file').files?.[0]; if (!f) return; const u = URL.createObjectURL(f), i = new Image();

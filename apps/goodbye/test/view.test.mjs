@@ -8,8 +8,10 @@ mkdirSync('dist/shots', { recursive: true });
 const client = await server(), { tools } = await client.listTools();
 const html = (await client.readResource({ uri: tools.find(t => t.name === 'hold_funeral')._meta.ui.resourceUri })).contents[0].text;
 const pages = [];
+const frames = ui => new Promise(r => ui.win.requestAnimationFrame(() => ui.win.requestAnimationFrame(r)));
+/** Opens the view on a result. Its pictures are only taken once the page has painted. */
 async function open(tool, args, o = {}) {
-  const ui = await page(html, o); pages.push(ui); const bridge = await ui.connect(client); if (o.context?.viewState) await wait(30);
+  const ui = await page(html, o), { shot } = ui; pages.push(ui); ui.shot = async () => { await frames(ui); return shot(); }; const bridge = await ui.connect(client); if (o.context?.viewState) await wait(30);
   await bridge.sendToolInputPartial({ arguments: { name: args.name, title: args.title } }); await wait(40); ui.first = ui.text();
   await bridge.sendToolInput({ arguments: args }); await bridge.sendToolResult(await client.callTool({ name: tool, arguments: args })); await wait(60); assert.ok(!/couldn’t be shown/.test(ui.text()), `the server refused ${args.name ?? args.title}`); ui.bridge = bridge; return ui;
 }
@@ -30,7 +32,7 @@ async function full(name, f, o) {
   if (o?.rub) { ui.touch('pointerdown', 195, 220); for (let i = 0; i < 40; i++) ui.touch('pointermove', i % 2 ? 230 : 160, 220); ui.touch('pointerup', 195, 220); } else { ui.press('Fill it in'); busy(ui, 'Fill it in'); await wait(900); shots.push(await ui.shot()); await until(() => /Leave a flower/.test(ui.text())); }
   assert.match(ui.text(), /Leave a flower/); for (const x of [150, 185, 215, 240]) { ui.touch('pointerdown', x, 300); ui.touch('pointerup', x, 300); }
   await wait(1300); shots.push(await ui.shot());
-  ui.press('Raise the stone'); await wait(4200); shots.push(await ui.shot()); assert.ok(ui.text().startsWith(f.epitaph)); assert.match(ui.log.context[0], /left 4 flowers/); assert.equal(ui.log.state.flowers.length, 4);
+  ui.press('Raise the stone'); await wait(4200); let end = await ui.shot(); for (const t = Date.now(); ink(end) - ink(shots.at(-1)) <= 700 && Date.now() - t < 40000; end = await ui.shot()) await wait(250); shots.push(end); assert.ok(ui.text().startsWith(f.epitaph)); assert.match(ui.log.context[0], /left 4 flowers/); assert.equal(ui.log.state.flowers.length, 4);
   ui.press('Save the picture'); await wait(80); assert.match(ui.log.files[0].uri, /\.png$/); const card = Buffer.from(ui.log.files[0].blob, 'base64'), img = await loadImage(card); writeFileSync(`dist/shots/card-${name}.png`, card); assert.deepEqual([img.width, img.height], [1080, 1350]); assert.ok(grey(img) > 50000, `the card has no stone, ${grey(img)}`); assert.ok(ink(img) > 6000 && cream(img) > 800, `the card is missing its words, ${ink(img)} on the stone and ${cream(img)} under it`); { const n = ink(shots.at(-1)) - ink(shots.at(-2)); assert.ok(n > 700, `nothing is written on the stone, ${n}`); }
   if (f.sky === 'dusk') { const [first, last] = [shots[0], shots.at(-1)].map(s => pixels(s).subarray(0, 3).join()); assert.notEqual(first, last, 'the sky should move on between the arrival and the stone'); }
   await sheet(name, shots); assert.deepEqual(ui.errors, []); console.log(`ok   ${name}: whole ceremony, ${ui.log.files[0].uri}`); return ui;
@@ -41,7 +43,6 @@ async function full(name, f, o) {
   const long = wrap('A very long name indeed, longer than any box could ever hold', 82, 13, 2, 8.5); assert.ok(long.cut && long.px === 8.5 && long.lines.length === 2 && long.lines[1].endsWith('…')); console.log('ok   sample names fit on the box and on the stone');
   const most = ch => engraving({ name: ch.repeat(48), epitaph: ch.repeat(90), when: ch.repeat(31) }); for (const ch of ['W', 'ab cde ', 'i']) { const e = most(ch); assert.ok(e.tall <= 166, `the engraving is ${e.tall} tall`); } assert.ok(most('W').text.lines.at(-1).endsWith('…')); console.log('ok   the longest names and epitaphs stay on the stone');
 }
-const frames = ui => new Promise(r => ui.win.requestAnimationFrame(() => ui.win.requestAnimationFrame(r)));
 // first the cases that wait for the scene to play, then the quick ones, so that a busy computer does not slow the scene down
 await Promise.all([
   (async () => { const ui = await open('hold_funeral', MEETING); for (const b of ['Begin', 'Go on', 'Go on', 'Go on', 'Close the lid', 'Lower the box']) ui.press(b); await until(() => button(ui, 'Fill it in')); ui.press('Fill it in'); await until(() => button(ui, 'Raise the stone')); for (const b of ['Leave a flower', 'Raise the stone', 'Save the picture']) ui.press(b);
@@ -79,7 +80,7 @@ await Promise.all([
     for (const w of ['node_modules,', 'node_', 'modules,']) assert.equal(split(line, true).some(l => l.split(' ').includes(w)), w === 'node_modules,', w); assert.ok(split('Il coûtait 41\u202f000 francs, sans garantie\xa0!', true).every(l => !/^(000|!)/.test(l)), 'broken at a space that holds'); console.log('ok   the card counts the lines a browser will need'); })(),
   // dragging the box or the earth is not scrolling, and with reduced motion no earth falls
   (async () => { const ui = await open('hold_funeral', MEETING, { reduced: true }), drag = () => ui.$('c').style.touchAction; assert.equal(drag(), ''); for (const t of ['Begin', 'Go on', 'Go on', 'Go on', 'Close the lid']) ui.press(t); assert.equal(drag(), 'none'); ui.press('Lower the box'); assert.equal(drag(), 'none');
-    ui.touch('pointerdown', 180, 220); for (let i = 0; i < 6; i++) ui.touch('pointermove', i % 2 ? 180 : 210, 220); ui.touch('pointerup', 180, 220); assert.match(ui.text(), /Now the earth/); await wait(60); const a = await ui.shot(); await wait(120); assert.ok(pixels(a).equals(pixels(await ui.shot())), 'earth falls'); ui.press('Fill it in'); assert.equal(drag(), ''); assert.deepEqual(ui.errors, []); console.log('ok   dragging moves the box and the earth, not the chat'); })(),
+    const bare = pixels(await ui.shot()); ui.touch('pointerdown', 180, 220); for (let i = 0; i < 6; i++) ui.touch('pointermove', i % 2 ? 180 : 210, 220); ui.touch('pointerup', 180, 220); assert.match(ui.text(), /Now the earth/); await new Promise(r => ui.win.requestAnimationFrame(r)); const a = pixels(await loadImage(ui.win.png(ui.$('c')))); assert.ok(!a.equals(bare), 'the earth does not rise'); await wait(120); assert.ok(a.equals(pixels(await ui.shot())), 'earth falls'); ui.press('Fill it in'); assert.equal(drag(), ''); assert.deepEqual(ui.errors, []); console.log('ok   dragging moves the box and the earth, not the chat'); })(),
   // a photo that opens late, or not at all, leaves the words that are on screen by then
   (async () => { const ui = await open('hold_funeral', RUNNERS, { reduced: true }), file = ui.$('file'); let photo; ui.win.Image = function () { photo = createCanvas(40, 40); photo.naturalWidth = photo.naturalHeight = 40; return photo; }; ui.win.URL.createObjectURL = () => 'blob:x'; ui.win.URL.revokeObjectURL = () => {}; Object.defineProperty(file, 'files', { value: [{}] }); file.onchange(); photo.onerror(); assert.match(ui.text(), /wouldn’t open/); file.onchange(); photo.onload(); assert.match(ui.text(), /The photo stays/);
     file.onchange(); ui.press('Begin'); photo.onload(); assert.equal(ui.text(), RUNNERS.eulogy[0]); photo.onerror(); assert.equal(ui.text(), RUNNERS.eulogy[0]); assert.deepEqual(ui.errors, []); console.log('ok   a late photo leaves the eulogy alone'); })(),
