@@ -3,7 +3,7 @@ import { App, applyDocumentTheme, applyHostStyleVariables } from '@modelcontextp
 import { start } from './scene.js';
 
 const app = new App({ name: 'let-it-rip-goodbye', version: '0.1.0' }, { availableDisplayModes: ['inline', 'fullscreen'] });
-let shown = false, scene;
+let shown = false, scene, asked;
 const can = () => app.getHostCapabilities() ?? {};
 const quietly = p => p.catch(() => {});
 const base64 = async blob => { const b = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); };
@@ -18,8 +18,8 @@ const show = v => { if (shown || !v) return; if (Array.isArray(v.graves) && v.ti
 // Results can arrive before connect() resolves, so hold them until the scene knows what the host can do.
 let ready = false; const early = []; const when = f => (...a) => ready ? f(...a) : early.push(() => f(...a));
 app.ontoolinputpartial = when(p => scene.preparing(p.arguments));
-app.ontoolinput = when(p => scene.preparing(p.arguments));
-app.ontoolresult = when(r => { if (r.isError) { if (!shown) scene.trouble('This one couldn’t be shown. Ask for it again.'); } else show(r.structuredContent); });
+app.ontoolinput = when(p => { asked = p.arguments; scene.preparing(asked); });
+app.ontoolresult = when(r => { if (r.isError) { if (!shown) scene.trouble('This one couldn’t be shown. Ask for it again.'); } else show(r.structuredContent ?? asked); }); // an app that never said it shows scenes gets no scene in the result
 app.ontoolcancelled = when(() => { if (!shown) scene.trouble('Called off. Nobody was buried.'); });
 app.onhostcontextchanged = when(around);
 

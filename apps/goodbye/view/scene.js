@@ -294,7 +294,7 @@ export function start(host = {}) {
   requestAnimationFrame(loop); $('say').classList.add('still'); say('Finding a quiet spot…'); acts(); layout();
   return {
     layout,
-    /** While Claude is still writing. */
+    /** While the AI is still writing. */
     preparing(v = {}) { if (mode !== 'wait') return; if (THINGS_SKY.includes(v.sky)) D.sky = v.sky; const n = typeof v.name === 'string' && v.name ? v.name : v.title; if (n) { paintOn(ctx); bigSize([String(n)]); say(String(n), v.graves ? 'Setting out the stones…' : 'Everyone is getting their coat…', true); } need = true; },
     funeral(v, saved) {
       D = { ...tidy(v), sky: v.sky || 'dusk', eulogy: (v.eulogy || []).map(String).filter(Boolean) }; if (!D.eulogy.length) D.eulogy = [`We are here for ${D.name}.`];

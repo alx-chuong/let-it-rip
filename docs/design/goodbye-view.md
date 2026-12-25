@@ -179,6 +179,7 @@ Unchanged. The saved view state stays `{ v: 1, step: 'done', flowers: [{ x, y, k
 | Painting throws, for any reason, from the frame loop or a resize | That paint is skipped | The next frame is still scheduled and the canvas state is restored, so a later valid result paints normally |
 | The call fails or is cancelled while waiting | Today's messages. Postponed: anything drawn while waiting is cleared; later partial input is ignored | Asking again opens a new card |
 | The card cannot be made or the chat refuses the file | "Not saved", button usable again | Safe to press again. If the chat reports success but the person closed its save dialog, the button says "Saved"; that case cannot be told apart |
+| The app can't show scenes, such as a terminal | The AI holds the funeral in its reply: every line of the eulogy, then the stone | The result says so, and leaves out the data for the scene. If the app shows the scene after all, it plays from what the AI asked for |
 | No sound or no vibration on the device | Silent | None |
 | Fonts arrive late | The band is measured again once, when fonts are ready | Card height may change once |
 | A saved state from before this change | Opens at the big stone | Flower positions kept |
@@ -240,3 +241,4 @@ None open. Both were settled by the test run of 2026-12-24 in Claude Desktop on 
 - Change 5, 2026-12-24: built, and the review screens approved by the user. No decision changed. Written down from building it: `wrap` has a last argument for the captions (Interfaces).
 - Change 6, 2026-12-24: no decision changed. Written down from the code: `light` has a last argument for a cemetery, `weather` takes `day`, and the title of a cemetery uses `wrap` (Interfaces); the size as built (Rules and limits); what "today" means (introduction).
 - Change 7, 2026-12-24: the font is Almendra instead of Grenze Gotisch and Grenze (decision 16), and it loads under the strictest content policy. Approved by the user on 2026-12-24.
+- Change 8, 2026-12-24: apps that can't show scenes get the funeral in words (Failure handling). Found by trying Codex and Claude Code in a terminal: both were told that the funeral was on screen, so the person never saw the eulogy. No decision changed.

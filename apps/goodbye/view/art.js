@@ -39,7 +39,7 @@ export function face(x, y, t, o = {}) {
   if (o.tear) { const q = (t * .5 + (o.k || 0) * .3) % 1; g.globalAlpha = 1 - q; P('#a5e0f2', () => { const X = x + 10, Y = y + 5 + q * 22; g.moveTo(X, Y - 6); g.quadraticCurveTo(X + 4.5, Y + 2, X, Y + 4); g.quadraticCurveTo(X - 4.5, Y + 2, X, Y - 6); }); g.globalAlpha = 1; }
 }
 
-/* Claude's own drawing: a 100 by 100 square that stands on its bottom edge. Bad shapes are skipped, never thrown. */
+/* The AI's own drawing: a 100 by 100 square that stands on its bottom edge. Bad shapes are skipped, never thrown. */
 const nums = s => (String(s).match(/-?\d+(\.\d+)?/g) || []).map(Number);
 function own(d) {
   g.save(); g.scale(.86, .86); g.translate(-50, -100);

@@ -26,3 +26,5 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run pack
+      - run: npm install -g ./dist/let-it-rip.tgz
+      - run: node test/server.test.mjs let-it-rip

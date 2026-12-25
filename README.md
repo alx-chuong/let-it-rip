@@ -1,6 +1,6 @@
 # Let it RIP
 
-Small toys that open inside a Claude chat. The first one is **A proper goodbye**: a short funeral for anything that is finished, or ought to be.
+**Hold a funeral for anything, right in your AI chat. Your agent writes the eulogy, you bring the shovel.**
 
 <p>
 <img src="docs/images/eulogy.png" width="32%" alt="A running shoe in a cardboard box above an open grave at dusk. A sock, a mug and a teddy bear in small black hats look on. The caption reads: Six years, four half marathons, and one very fast walk away from a goose.">
@@ -8,13 +8,17 @@ Small toys that open inside a Claude chat. The first one is **A proper goodbye**
 <img src="docs/images/cemetery.png" width="32%" alt="A hillside cemetery at night called The junk drawer, with seven headstones. A lantern lights the one for the left sock.">
 </p>
 
-Claude writes the eulogy and draws the departed. You lower the box, fill in the grave, leave flowers and get a headstone, with a memorial card to save. It can also open a whole cemetery.
+Old shoes. A dead side project. The meeting that should have been an email. Your agent says a few words and draws the departed, then you lower the box, fill in the grave, leave flowers and get a headstone, with a memorial card to keep. For bigger losses, it opens a whole cemetery.
 
-It only shows a scene. It never deletes, cancels or changes anything.
+Anything can have a funeral, except real people. And the burial is only for show: nothing is ever deleted, cancelled or changed.
+
+It is an [MCP App](https://modelcontextprotocol.io/extensions/apps/overview), so it isn't tied to one AI. Apps that can show scenes play the whole ceremony. Anywhere else, such as in a terminal, your agent holds the funeral in words.
 
 ## Install
 
-You need [Claude Desktop](https://claude.com/download) on Windows or Mac. Nothing else.
+### Claude Desktop
+
+On Windows or Mac. You need nothing else.
 
 1. **[Download let-it-rip.mcpb](https://github.com/alx-chuong/let-it-rip/releases/latest/download/let-it-rip.mcpb)**
 2. Double-click the file, then choose Install in Claude Desktop.
@@ -22,27 +26,47 @@ You need [Claude Desktop](https://claude.com/download) on Windows or Mac. Nothin
 
 If double-clicking does nothing, open Settings, Extensions, Advanced settings, Install Extension… in Claude Desktop and pick the file.
 
-Things to ask for:
+### Any other app that runs MCP servers
+
+You need [Node](https://nodejs.org) 20 or newer. First install it:
+
+```
+npm install -g https://github.com/alx-chuong/let-it-rip/releases/latest/download/let-it-rip.tgz
+```
+
+Then add it to your app:
+
+| App | How to add it | What you get |
+| - | - | - |
+| Codex | `codex mcp add let-it-rip -- let-it-rip` | Words, in the terminal |
+| Claude Code | `claude mcp add --scope user let-it-rip -- let-it-rip` | Words, in the terminal |
+| VS Code with Copilot | Run **MCP: Add Server** from the Command Palette, choose Command (stdio) and enter `let-it-rip` | Should show the scene. Not tried yet |
+| Goose | Run `goose configure`, add a Command-line Extension and enter `let-it-rip` | Should show the scene. Not tried yet |
+| Anything else | Add a local (stdio) server with the command `let-it-rip` and no arguments | The scene if the app supports MCP Apps, words if not |
+
+ChatGPT and claude.ai only take servers with a web address. There is no public one yet, but you can [host your own](#host-it).
+
+## Things to ask for
 
 - "Hold a funeral for my old running shoes, 2020 to 2026"
 - "Look at this photo and bury it" (with a photo attached)
 - "This meeting should have been an email. Put it to rest."
 - "Open a cemetery for products Google shut down"
 
-Good to know:
+## Good to know
 
-- It works in Claude Desktop only, not on claude.ai or in the phone apps. It has been used on Windows; on a Mac it has not been tried by hand yet.
-- It does not update itself. To update, download the latest file and install it again.
-- To remove it, open Settings, Extensions in Claude Desktop.
-- On a work account, your administrator may have turned extensions off.
+- The scene has been tried in Claude Desktop on Windows and in the [MCP Inspector](https://github.com/modelcontextprotocol/inspector). The words have been tried in Codex and Claude Code. On a Mac it passes the automatic tests, but nobody has tried it by hand yet.
+- It does not update itself. To update, install the latest file again, the same way as the first time.
+- To remove it, open Settings, Extensions in Claude Desktop. In other apps, take it out of the app's MCP servers and run `npm uninstall -g let-it-rip`.
+- In Claude Desktop on a work account, your administrator may have turned extensions off.
 
 ## Privacy
 
-The toy runs on your own computer. It has no account, no analytics and no server of ours, and it makes no network requests.
+It runs on your own computer. It has no account, no analytics and no server of ours, and it makes no network requests.
 
-- What you ask for and what Claude writes are part of your Claude chat, like anything else you type there.
-- A photo you add inside the scene stays in that window. It is not sent to Claude.
-- When you finish a funeral, Claude is told how many flowers you left and whether you added a photo.
+- What you ask for and what your agent writes are part of your chat, like anything else you type there.
+- A photo you add inside the scene stays in that window. It is not sent to your agent.
+- When you finish a funeral, your agent is told how many flowers you left and whether you added a photo.
 - The chat app may remember a finished funeral, so that it looks the same when you come back to the chat.
 
 ## Help
@@ -56,14 +80,14 @@ Needs Node 22.22.2 or newer in the 22 line, 24.15 or newer in the 24 line, or 26
 ```
 npm install
 npm test          # builds, then runs everything
-npm run pack      # makes dist/let-it-rip.mcpb
+npm run pack      # makes dist/let-it-rip.mcpb and dist/let-it-rip.tgz
 ```
 
-To look at the scene without Claude, open `dist/goodbye-preview.html` in a browser after a build. It plays made-up samples.
+To look at the scene without a chat, open `dist/goodbye-preview.html` in a browser after a build. It plays made-up samples.
 
 | Where | What |
 | - | - |
-| `apps/goodbye/app.js` | what Claude is told, and the two tools |
+| `apps/goodbye/app.js` | what the AI is told, and the two tools |
 | `apps/goodbye/funeral.js` | what a funeral may contain |
 | `apps/goodbye/view/` | the scene: `art.js` paints, `scene.js` runs the ceremony, `main.js` talks to the chat |
 | `kit/` | shared by every toy: the server and the bundling |
@@ -74,7 +98,7 @@ To look at the scene without Claude, open `dist/goodbye-preview.html` in a brows
 
 To add a toy, make `apps/<name>/` with an `app.js` and a `view/`, add it to `src/toys.js`, and add its view to `VIEWS` in `build.mjs`. A toy that needs to remember things between calls needs its own storage: the hosted entry keeps nothing.
 
-To release, raise the version in `package.json`, run `npm test` and `npm run pack`, and attach `dist/let-it-rip.mcpb` to a GitHub release. The install link above always points to the latest one.
+To release, raise the version in `package.json`, run `npm test` and `npm run pack`, and attach `dist/let-it-rip.mcpb` and `dist/let-it-rip.tgz` to a GitHub release. The install links above always point to the latest one.
 
 ### Host it
 
@@ -84,7 +108,7 @@ To repeat that, run `npx wrangler dev`, then in a second terminal `node test/ser
 
 1. Sign in to your Cloudflare account with `npx wrangler login`.
 2. Put it online with `npx wrangler deploy`. This builds first, then prints the address.
-3. In Claude, add that address with `/mcp` on the end as a custom connector, with no sign-in.
+3. In your AI app, add that address with `/mcp` on the end as a custom connector, with no sign-in.
 
 ## License
 

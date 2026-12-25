@@ -5,7 +5,7 @@
   "license": "Apache-2.0",
   "repository": "github:alx-chuong/let-it-rip",
   "type": "module",
-  "description": "Small toys that open inside a Claude chat, in one MCP connector.",
+  "description": "Hold a funeral for anything, right in your AI chat. Your agent writes the eulogy, you bring the shovel. An MCP App.",
   "engines": {
     "node": ">=20"
   },

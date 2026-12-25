@@ -9,7 +9,7 @@ export const goodbye = {
   title: 'A proper goodbye',
   html: VIEWS.goodbye,
   ui: { prefersBorder: false, availableDisplayModes: ['inline', 'fullscreen'], csp: {} },
-  instructions: 'A proper goodbye holds a small, funny or tender funeral on screen for a thing that is finished: an object, a file, a codebase, a habit, a product, a trend. It only shows a scene.',
+  instructions: 'A proper goodbye holds a small, funny or tender funeral for anything that is finished: an object, a file, a codebase, a habit, a product, a trend. It only shows a scene.',
   tools: [
     {
       name: 'hold_funeral',
@@ -28,7 +28,7 @@ Use it when someone wants to say goodbye to, let go of, bury or mourn an object,
         inputSchema: Funeral,
         annotations: show,
       },
-      run: async f => ({ content: [{ type: 'text', text: funeralText(f) }], structuredContent: { scene: 'funeral', ...f } }),
+      run: async (f, { scene }) => ({ content: [{ type: 'text', text: funeralText(f, scene) }], structuredContent: { scene: 'funeral', ...f } }),
     },
     {
       name: 'open_cemetery',
@@ -38,7 +38,7 @@ Use it when someone wants to say goodbye to, let go of, bury or mourn an object,
         inputSchema: Cemetery,
         annotations: show,
       },
-      run: async c => ({ content: [{ type: 'text', text: cemeteryText(c) }], structuredContent: { scene: 'cemetery', ...c } }),
+      run: async (c, { scene }) => ({ content: [{ type: 'text', text: cemeteryText(c, scene) }], structuredContent: { scene: 'cemetery', ...c } }),
     },
   ],
 };
