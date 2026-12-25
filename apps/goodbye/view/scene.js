@@ -12,12 +12,12 @@ const BIG = '600 Grenze Gotisch', TEXT = '400 Grenze', SMALL = 17, ACTS = 62;
 const LAST = { leaving: 'See you around.', dying: 'Not dead yet.', should_go: 'I’m still here.' };
 
 /* ---------- a small music box ---------- */
-let ac, quiet = false;
+let ac, out, quiet = false; // every note goes through `out`, so that muting also stops the ones already on their way
 function note(f, t = 0, v = .12, l = 1.6) {
   if (quiet) return;
   try {
-    ac ??= new (self.AudioContext || self.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume();
-    for (const [m, q] of [[1, 1], [3, .22], [5.4, .07]]) { const o = ac.createOscillator(), e = ac.createGain(), s = ac.currentTime + t; o.frequency.value = f * m; e.gain.setValueAtTime(0, s); e.gain.linearRampToValueAtTime(v * q, s + .008); e.gain.exponentialRampToValueAtTime(.0001, s + l / m ** .5); o.connect(e).connect(ac.destination); o.start(s); o.stop(s + l); }
+    if (!ac) { ac = new (self.AudioContext || self.webkitAudioContext)(); out = ac.createGain(); out.connect(ac.destination); } if (ac.state === 'suspended') ac.resume();
+    for (const [m, q] of [[1, 1], [3, .22], [5.4, .07]]) { const o = ac.createOscillator(), e = ac.createGain(), s = ac.currentTime + t; o.frequency.value = f * m; e.gain.setValueAtTime(0, s); e.gain.linearRampToValueAtTime(v * q, s + .008); e.gain.exponentialRampToValueAtTime(.0001, s + l / m ** .5); o.connect(e).connect(out); o.start(s); o.stop(s + l); }
   } catch { /* no sound here */ }
 }
 const TUNE = [[220, 261.6, 329.6], [174.6, 220, 261.6], [196, 246.9, 293.7], [164.8, 220, 261.6], [130.8, 196, 329.6]];
@@ -75,7 +75,7 @@ export function start(host = {}) {
   const acts = (...k) => { const had = $('acts').contains(document.activeElement) && document.activeElement.textContent; $('acts').replaceChildren(...k); if (had) (k.find(b => b.textContent === had) ?? k.find(b => b.className === 'go') ?? k.at(-1))?.focus({ preventScroll: true }); need = true; host.resized?.(); };
   // aria-disabled, because a button that is really disabled drops the keyboard focus that acts() passes on
   const busy = (b, on = true) => b.setAttribute('aria-disabled', on);
-  $('mute').onclick = () => { quiet = !quiet; icon($('mute'), quiet ? 'off' : 'on'); $('mute').setAttribute('aria-label', quiet ? 'Turn sound on' : 'Turn sound off'); }; icon($('mute'), 'on');
+  $('mute').onclick = () => { quiet = !quiet; out?.gain.setTargetAtTime(quiet ? 0 : 1, ac.currentTime, .01); icon($('mute'), quiet ? 'off' : 'on'); $('mute').setAttribute('aria-label', quiet ? 'Turn sound on' : 'Turn sound off'); }; icon($('mute'), 'on');
   $('full').onclick = () => host.toggleFull?.();
   const label = t => cv.setAttribute('aria-label', t);
 
