@@ -12,11 +12,11 @@ for (const [name, o] of Object.entries(VIEWS)) {
   console.log(`${name} view: ${(views[name].length / 1024).toFixed(0)} KB`);
 }
 await bundleServer({ entry: 'src/local.js', outfile: 'dist/bundle/server.js', views });
-await bundleServer({ entry: 'src/hosted.js', outfile: 'dist/worker.js', views, platform: 'neutral' });
+await bundleServer({ entry: 'src/hosted.js', outfile: 'dist/hosted/worker.js', views, platform: 'neutral' });
 await writeFile('dist/goodbye-preview.html', await inlineView({ html: 'apps/goodbye/view/preview.html', entry: 'apps/goodbye/view/preview.js', ...VIEWS.goodbye }));
 await writeFile('dist/bundle/package.json', '{"type":"module"}\n');
 await writeFile('dist/bundle/manifest.json', JSON.stringify({ ...manifest, version }, null, 2));
 await copyFile('icon.png', 'dist/bundle/icon.png');
 await writeFile('dist/bundle/THIRD-PARTY-LICENSES', await licences());
 await writeFile('dist/bundle/FONT-LICENSE', (await Promise.all(['grenze', 'grenze-gotisch'].map(p => readFile(`node_modules/@fontsource/${p}/LICENSE`, 'utf8')))).join('\n\n'));
-if (process.argv.includes('--pack')) execFileSync('node', ['node_modules/@anthropic-ai/mcpb/dist/cli/cli.js', 'pack', 'dist/bundle', 'dist/chat-toys.mcpb'], { stdio: 'inherit' });
+if (process.argv.includes('--pack')) execFileSync('node', ['node_modules/@anthropic-ai/mcpb/dist/cli/cli.js', 'pack', 'dist/bundle', 'dist/let-it-rip.mcpb'], { stdio: 'inherit' });

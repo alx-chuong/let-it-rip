@@ -1,0 +1,11 @@
+// Cloudflare settings for the hosted server. Nothing is online until someone runs "npx wrangler deploy".
+{
+  "name": "let-it-rip",
+  "main": "dist/hosted/worker.js",
+  "build": { "command": "npm run build" },
+  "no_bundle": true, // build.mjs has already made it one file. It has its own folder because Wrangler also uploads its neighbours
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false } // the toy keeps nothing, so no request logs either
+}

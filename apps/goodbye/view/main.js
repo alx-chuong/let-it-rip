@@ -2,7 +2,7 @@
 import { App, applyDocumentTheme, applyHostStyleVariables } from '@modelcontextprotocol/ext-apps';
 import { start } from './scene.js';
 
-const app = new App({ name: 'chat-toys-goodbye', version: '0.1.0' }, { availableDisplayModes: ['inline', 'fullscreen'] });
+const app = new App({ name: 'let-it-rip-goodbye', version: '0.1.0' }, { availableDisplayModes: ['inline', 'fullscreen'] });
 let shown = false, scene;
 const can = () => app.getHostCapabilities() ?? {};
 const quietly = p => p.catch(() => {});

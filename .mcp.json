@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "chat-toys": {
+    "let-it-rip": {
       "command": "node",
       "args": ["dist/bundle/server.js"]
     }
