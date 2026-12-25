@@ -88,11 +88,11 @@ export function fit(t, x, y, w, px, min = 6) {
   g.fillText(s.length < [...t].length ? s.join('').trimEnd() + '…' : t, x, y);
 }
 const wide = (t, w) => g.measureText(t).width > w;
-/** Breaks a text into lines in the font that is set. Past `max` lines the rest stays on the last one. `chop` also breaks a word that is wider than a line. */
-function pour(t, w, max, chop) {
+/** Breaks a text into lines in the font that is set. Past `max` lines the rest stays on the last one. `chop` also breaks a word that is wider than a line, and `whole` breaks only where a browser is sure to. */
+function pour(t, w, max, chop, whole) {
   const out = ['']; let gap = '';
   // names such as novel_draft_FINAL may break after their joins as well as at spaces
-  for (const q of t.replace(/([_./-])(?=\S)/g, '$1\u200b').split(/(\s+|\u200b)/)) {
+  for (const q of (whole ? t : t.replace(/([_./-])(?=\S)/g, '$1\u200b')).split(/([^\S\xa0\u202f]+|\u200b)/)) {
     if (!q.trim() || q === '\u200b') { gap = q === '\u200b' ? '' : ' '; continue; }
     const a = out[out.length - 1]; if (a && wide(a + gap + q, w) && out.length < max) out.push(q); else out[out.length - 1] = a ? a + gap + q : q;
     while (chop && wide(out[out.length - 1], w)) { const s = [...out[out.length - 1]]; let n = s.length - 1; while (n > 1 && wide(s.slice(0, n).join(''), w)) n--; if (n < 1) break; out.splice(-1, 1, s.slice(0, n).join(''), s.slice(n).join('')); }
@@ -100,11 +100,11 @@ function pour(t, w, max, chop) {
   return out;
 }
 export function lines(t, w, px, max) { font(px); return pour(t, w, max); }
-/** Fits a text into `maxLines` lines: first it wraps, then it shrinks from `px` to `minPx`, and only then is it cut with "…". `face` is a weight and a family. */
-export function wrap(text, width, px, maxLines, minPx, face = '600 Grenze') {
+/** Fits a text into `maxLines` lines: first it wraps, then it shrinks from `px` to `minPx`, and only then is it cut with "…". `face` is a weight and a family. `whole` is for page text: it never counts on a break inside a name, so the page needs no more lines than this. */
+export function wrap(text, width, px, maxLines, minPx, face = '600 Grenze', whole = false) {
   const [weight, ...family] = face.split(' ');
   for (;; px = Math.max(minPx, px - .5)) {
-    g.font = `${weight} ${px}px "${family.join(' ')}", Grenze, Georgia, serif`; const last = px <= minPx, ls = pour(text, width, Infinity, last);
+    g.font = `${weight} ${px}px "${family.join(' ')}", Grenze, Georgia, serif`; const last = px <= minPx, ls = pour(text, width, Infinity, last, whole);
     if (ls.length <= maxLines && !ls.some(l => wide(l, width))) return { lines: ls, px, cut: false };
     if (!last) continue;
     const kept = ls.slice(0, maxLines), end = [...kept[kept.length - 1]]; while (end.length > 1 && wide(end.join('').trimEnd() + '…', width)) end.pop();

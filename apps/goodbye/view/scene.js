@@ -61,7 +61,7 @@ export function start(host = {}) {
   /** Every caption that will be shown, so that the card can take the height of the tallest one and keep it. */
   const captions = () => mode === 'cemetery' ? D.graves.map(ending) : mode === 'funeral' ? [arrival(), ...D.eulogy.map(t => [t]), ...Object.values(ASK), ending(D)] : [];
   let cap = 78, measured = 0;
-  const across = () => clamp($('stage').clientWidth - 32, 100, 640), count = (t, px, face) => wrap(t, across(), px, Infinity, px, face).lines.length;
+  const across = () => clamp($('stage').clientWidth - 32, 100, 640), count = (t, px, face) => wrap(t, across(), px, Infinity, px, face, true).lines.length;
   /** The largest size at which no text needs more than `max` lines. */
   const largest = (list, sizes, max, face) => sizes.find(px => list.every(t => count(t, px, face) <= max)) ?? sizes.at(-1);
   const bigSize = list => { const px = largest(list, [28, 24, 21], 3, BIG); $('say').style.setProperty('--big', `${px}px`); return px; };
@@ -82,6 +82,7 @@ export function start(host = {}) {
   /** `first` is the caption a result opens with, which takes over from the waiting one without a fade. */
   function go(s, first = false) {
     $('say').classList.toggle('still', first); step = s; turn({ words: .1 + .35 * line / Math.max(1, D.eulogy?.length - 1), lower: .55, fill: .7, flowers: .85, done: 1 }[s] ?? 0, first || s === 'visit'); auto = calm && (s === 'lower' || s === 'fill') ? false : auto; need = true;
+    cv.style.touchAction = s === 'lower' || s === 'fill' ? 'none' : ''; // here a finger moves the box or the earth, not the chat
     if (s === 'arrive') {
       label(`${D.name} on a hill, with mourners arriving`); say(...arrival());
       acts(...(host.photos === false ? [] : [B('Use a photo', () => $('file').click())]), B('Begin', () => { line = 0; at.begin = clock; phrase(0); go('words'); }, 'go'));
@@ -221,9 +222,9 @@ export function start(host = {}) {
       for (const f of flowers) flower(f.x * W, b + f.y, f.k, 1.05, run(f.t, 600));
     }
   }
-  /** What the departed says, from above its head at `x`. It keeps inside the card, and left of the corner buttons if it is up beside them. */
+  /** What the departed says, from above its head at `x`. It keeps inside the card. Up beside the corner buttons it comes down below them, or goes left of them where that would hide the face. */
   function bubble(t, x, y) {
-    font(15); const w = g.measureText(t).width + 20, right = y - 14 < 58 / S ? W - 110 / S : W - 4, X = clamp(x + 35, w / 2 + 4, right - w / 2);
+    const low = 58 / S + 14, room = low - y < 26 * big(); if (room) y = Math.max(y, low); font(15); const w = g.measureText(t).width + 20, right = room ? W - 4 : W - 110 / S, X = clamp(x + 35, w / 2 + 4, right - w / 2);
     P('#fff8f0', () => { g.roundRect(X - w / 2, y - 14, w, 26, 13); const f = clamp(x + 16, X - w / 2 + 14, X + w / 2 - 28); g.moveTo(f, y + 10); g.lineTo(x + 12, y + 24); g.lineTo(f + 14, y + 10); }); g.fillStyle = '#2b1436'; g.textAlign = 'center'; g.fillText(t, X, y + 4);
   }
 
@@ -247,12 +248,12 @@ export function start(host = {}) {
   });
   cv.addEventListener('pointercancel', () => { held = null; });
   const landed = () => { if (step !== 'lower') return; held = null; auto = false; soil = 0; clods = []; at.land = clock; puff(8, gx(), base() + 14, HX); note(82, 0, .3, .5); buzz(); go('fill'); };
-  const throwIn = m => { soil = Math.min(1, soil + m / 700); for (let i = 0; i < Math.min(5, m / 3) && clods.length < 90; i++) clods.push({ x: gx() + (Math.random() - .5) * 90, y: base() - 70 - Math.random() * 40, v: 0, r: 2 + Math.random() * 3.5, k: i & 1 }); if (Math.random() < .25) note(70 + Math.random() * 30, 0, .12, .14); if (soil >= 1) filled(); };
+  const throwIn = m => { soil = Math.min(1, soil + m / 700); for (let i = 0; i < Math.min(5, m / 3) && !calm && clods.length < 90; i++) clods.push({ x: gx() + (Math.random() - .5) * 90, y: base() - 70 - Math.random() * 40, v: 0, r: 2 + Math.random() * 3.5, k: i & 1 }); if (Math.random() < .25) note(70 + Math.random() * 30, 0, .12, .14); if (soil >= 1) filled(); };
   const filled = () => { if (step !== 'fill') return; auto = false; held = null; stone = 0; at.soil = clock; chord(3); go('flowers'); };
   $('file').onchange = () => {
     const f = $('file').files?.[0]; if (!f) return; const u = URL.createObjectURL(f), i = new Image();
-    i.onload = () => { const c = el('canvas', { width: 360, height: 360 }), m = Math.min(i.naturalWidth, i.naturalHeight); c.getContext('2d').drawImage(i, (i.naturalWidth - m) / 2, (i.naturalHeight - m) / 2, m, m, 0, 0, 360, 360); D.photo = c; URL.revokeObjectURL(u); say(D.name, 'The photo stays in this window.', true); need = true; };
-    i.onerror = () => { URL.revokeObjectURL(u); say(D.name, 'That picture wouldn’t open. Try a JPEG or PNG.', true); }; i.src = u; $('file').value = '';
+    i.onload = () => { const c = el('canvas', { width: 360, height: 360 }), m = Math.min(i.naturalWidth, i.naturalHeight); c.getContext('2d').drawImage(i, (i.naturalWidth - m) / 2, (i.naturalHeight - m) / 2, m, m, 0, 0, 360, 360); D.photo = c; URL.revokeObjectURL(u); if (step === 'arrive') say(D.name, 'The photo stays in this window.', true); need = true; };
+    i.onerror = () => { URL.revokeObjectURL(u); if (step === 'arrive') say(D.name, 'That picture wouldn’t open. Try a JPEG or PNG.', true); }; i.src = u; $('file').value = '';
   };
 
   let last = 0;
