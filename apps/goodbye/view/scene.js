@@ -232,7 +232,6 @@ export function start(host = {}) {
   const spot = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / S, (e.clientY - r.top) / S]; };
   cv.addEventListener('pointerdown', e => {
     if (step === 'lower' || step === 'fill') settle(); const [x, y] = spot(e); held = [x, y, drop]; try { cv.setPointerCapture(e.pointerId); } catch { /* fine without */ }
-    if (mode === 'cemetery') { const h = plots().filter(p => Math.abs(p.x - x) < 28 && y < p.y + 6 && y > p.y - 88 * p.s).pop(); if (h) visit(h.i); }
   });
   $('stage').addEventListener('keydown', e => {
     const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!by || mode !== 'cemetery' || D.graves.length < 2 || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); visit(pick + by);
@@ -242,9 +241,11 @@ export function start(host = {}) {
     if (step === 'lower' && !auto) { drop = clamp(held[2] + (y - held[1]) / 100, 0, 1); need = true; if (drop >= 1) return landed(); }
     if (step === 'fill' && !auto && Math.abs(x - gx()) < 130 && Math.abs(y - base()) < 120) { const m = Math.hypot(x - held[0], y - held[1]); held = [x, y, 0]; throwIn(m); }
   });
+  // only a tap visits a grave or plants a flower: a finger that scrolls the chat ends in a pointercancel, or has moved
   cv.addEventListener('pointerup', e => {
-    const h = held; held = null; if (!h || mode !== 'funeral' || step !== 'flowers') return; const [x, y] = spot(e); if (Math.hypot(x - h[0], y - h[1]) > 14) return;
-    plant(x / W, clamp(y - base() + 10, 12, 76));
+    const h = held; held = null; if (!h) return; const [x, y] = spot(e); if (Math.hypot(x - h[0], y - h[1]) > 14) return;
+    if (mode === 'cemetery') { const p = plots().filter(p => Math.abs(p.x - x) < 28 && y < p.y + 6 && y > p.y - 88 * p.s).pop(); if (p) visit(p.i); }
+    if (mode === 'funeral' && step === 'flowers') plant(x / W, clamp(y - base() + 10, 12, 76));
   });
   cv.addEventListener('pointercancel', () => { held = null; });
   const landed = () => { if (step !== 'lower') return; held = null; auto = false; soil = 0; clods = []; at.land = clock; puff(8, gx(), base() + 14, HX); note(82, 0, .3, .5); buzz(); go('fill'); };
