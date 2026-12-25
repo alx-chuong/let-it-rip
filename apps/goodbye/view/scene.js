@@ -251,9 +251,10 @@ export function start(host = {}) {
   const throwIn = m => { need = true; soil = Math.min(1, soil + m / 700); for (let i = 0; i < Math.min(5, m / 3) && !calm && clods.length < 90; i++) clods.push({ x: gx() + (Math.random() - .5) * 90, y: base() - 70 - Math.random() * 40, v: 0, r: 2 + Math.random() * 3.5, k: i & 1 }); if (Math.random() < .25) note(70 + Math.random() * 30, 0, .12, .14); if (soil >= 1) filled(); };
   const filled = () => { if (step !== 'fill') return; auto = false; held = null; stone = 0; at.soil = clock; chord(3); go('flowers'); };
   $('file').onchange = () => {
-    const f = $('file').files?.[0]; if (!f) return; const u = URL.createObjectURL(f), i = new Image();
-    i.onload = () => { const c = el('canvas', { width: 360, height: 360 }), m = Math.min(i.naturalWidth, i.naturalHeight); c.getContext('2d').drawImage(i, (i.naturalWidth - m) / 2, (i.naturalHeight - m) / 2, m, m, 0, 0, 360, 360); D.photo = c; URL.revokeObjectURL(u); if (step === 'arrive') say(D.name, 'The photo stays in this window.', true); need = true; };
-    i.onerror = () => { URL.revokeObjectURL(u); if (step === 'arrive') say(D.name, 'That picture wouldn’t open. Try a JPEG or PNG.', true); }; i.src = u; $('file').value = '';
+    // read as a data: address, because the content policy in the MCP Apps spec blocks pictures from blob: ones
+    const f = $('file').files?.[0]; if (!f) return; const r = new FileReader(), i = new Image();
+    i.onload = () => { const c = el('canvas', { width: 360, height: 360 }), m = Math.min(i.naturalWidth, i.naturalHeight); c.getContext('2d').drawImage(i, (i.naturalWidth - m) / 2, (i.naturalHeight - m) / 2, m, m, 0, 0, 360, 360); D.photo = c; if (step === 'arrive') say(D.name, 'The photo stays in this window.', true); need = true; };
+    r.onerror = i.onerror = () => { if (step === 'arrive') say(D.name, 'That picture wouldn’t open. Try a JPEG or PNG.', true); }; r.onload = () => { i.src = r.result; }; r.readAsDataURL(f); $('file').value = '';
   };
 
   let last = 0;
