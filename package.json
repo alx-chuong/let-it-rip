@@ -15,8 +15,7 @@
     "test": "node build.mjs && node --disallow-code-generation-from-strings test/server.test.mjs && node apps/goodbye/test/view.test.mjs"
   },
   "dependencies": {
-    "@fontsource/grenze": "^5.3.1",
-    "@fontsource/grenze-gotisch": "^5.3.1",
+    "@fontsource/almendra": "^5.3.1",
     "@modelcontextprotocol/core": "^2.6.0",
     "@modelcontextprotocol/ext-apps": "^2.2.0",
     "@modelcontextprotocol/server": "^2.6.0",

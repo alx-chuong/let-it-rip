@@ -22,7 +22,7 @@ export const THINGS = {
   document() { P('#fff8ea', () => { g.moveTo(-29, -84); g.lineTo(13, -84); g.lineTo(30, -67); g.lineTo(30, 0); g.lineTo(-29, 0); }); P('#e2cfb4', () => { g.moveTo(13, -84); g.lineTo(30, -67); g.lineTo(13, -67); }); L('#d6bfa3', 3, () => { for (const [y, w] of [[-62, 20], [-54, 34], [-16, 40], [-9, 26]]) { g.moveTo(-20, y); g.lineTo(-20 + w, y); } }); return [0, -36]; },
   folder() { P('#d99a35', () => { g.moveTo(-42, -62); g.lineTo(-12, -62); g.lineTo(-4, -54); g.lineTo(40, -54); g.lineTo(40, -6); g.lineTo(-42, -6); }); P('#fff8ea', () => g.rect(-34, -58, 66, 30)); P('#ffc857', () => R(-44, -46, 88, 46, 5)); P('#eaac3d', () => R(24, -46, 20, 46, [0, 5, 5, 0])); return [-4, -24]; },
   laptop() { P('#4a4560', () => R(-38, -66, 76, 54, 6)); P('#20304a', () => g.rect(-33, -61, 66, 43)); L('#7fd1ae', 2.4, () => { for (const [x, y, w] of [[-28, -55, 16], [-24, -24, 24]]) { g.moveTo(x, y); g.lineTo(x + w, y); } }); L('#ffc36b', 2.4, () => { g.moveTo(-8, -55); g.lineTo(8, -55); }); P('#b9b4cb', () => { g.moveTo(-40, -12); g.lineTo(40, -12); g.lineTo(50, 0); g.lineTo(-50, 0); }); P('#918ba8', () => R(-10, -9, 20, 4, 2)); return [0, -41, '#ffe9d2']; },
-  app() { P('#7d5bd0', () => R(-38, -78, 76, 76, 18)); P('#6546b5', () => { g.moveTo(16, -78); g.lineTo(20, -78); g.quadraticCurveTo(38, -78, 38, -60); g.lineTo(38, -20); g.quadraticCurveTo(38, -2, 20, -2); g.lineTo(16, -2); }); P('#e8573f', () => g.arc(36, -76, 13, 0, 7)); g.fillStyle = '#fff'; g.font = '600 15px Grenze, Georgia, serif'; g.textAlign = 'center'; g.fillText('99', 36, -71); return [-4, -42, '#fff3e4']; },
+  app() { P('#7d5bd0', () => R(-38, -78, 76, 76, 18)); P('#6546b5', () => { g.moveTo(16, -78); g.lineTo(20, -78); g.quadraticCurveTo(38, -78, 38, -60); g.lineTo(38, -20); g.quadraticCurveTo(38, -2, 20, -2); g.lineTo(16, -2); }); P('#e8573f', () => g.arc(36, -76, 13, 0, 7)); g.fillStyle = '#fff'; g.font = '700 15px Almendra, Georgia, serif'; g.textAlign = 'center'; g.fillText('99', 36, -71); return [-4, -42, '#fff3e4']; },
   robot() { L('#6d7f8c', 4, () => { g.moveTo(0, -74); g.lineTo(0, -86); }); P('#e8573f', () => g.arc(0, -88, 5, 0, 7)); P('#a9bcc6', () => R(-28, -74, 56, 40, 9)); P('#8aa0ac', () => R(14, -74, 14, 40, [2, 9, 9, 2])); P('#c9d8df', () => R(-22, -32, 44, 28, 6)); P('#8aa0ac', () => { R(-34, -30, 9, 22, 4); R(25, -30, 9, 22, 4); R(-17, -5, 12, 5, 2); R(5, -5, 12, 5, 2); }); P('#ffc36b', () => { g.arc(-8, -18, 3, 0, 7); g.arc(8, -18, 3, 0, 7); }); return [-2, -56]; },
 };
 const HAT = { sock: [1, -84, .9], mug: [0, -66, 1], toaster: [-4, -57, 1], phone: [0, -83, .9], shoe: [-28, -48, .8], jacket: [0, -84, .8], plant: [0, -82, .8], bear: [0, -82, 1], kettle: [0, -72, .9], document: [-4, -83, .9], folder: [-24, -61, .8], laptop: [0, -65, .95], app: [-8, -77, .95], robot: [-10, -73, .7] };
@@ -52,7 +52,7 @@ function own(d) {
       else if (s.kind === 'line') { g.moveTo(x, y); g.lineTo(s.x2 ?? x, s.y2 ?? y); }
       else if (s.kind === 'polygon') { const n = nums(s.points); for (let i = 0; i + 1 < n.length; i += 2) g.lineTo(n[i], n[i + 1]); g.closePath(); }
       else if (s.kind === 'path') path = new Path2D(s.d || '');
-      else if (s.kind === 'text') { g.font = `600 ${s.size || 14}px Grenze, Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = INK; if (s.fill) g.fillStyle = s.fill; g.fillText(s.text || '', x, y, 96); g.textBaseline = 'alphabetic'; continue; }
+      else if (s.kind === 'text') { g.font = `700 ${s.size || 14}px Almendra, Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = INK; if (s.fill) g.fillStyle = s.fill; g.fillText(s.text || '', x, y, 96); g.textBaseline = 'alphabetic'; continue; }
       const none = c => !c || c === 'none' || c === 'transparent';
       if (!none(s.fill) || (none(s.stroke) && s.kind !== 'line')) { g.fillStyle = '#b9a4c4'; if (!none(s.fill)) g.fillStyle = s.fill; if (s.kind !== 'line') path ? g.fill(path) : g.fill(); }
       if (s.width !== 0 && (!none(s.stroke) || s.kind === 'line')) { g.strokeStyle = INK; g.strokeStyle = none(s.stroke) ? s.fill || INK : s.stroke; g.lineWidth = s.width ?? 3; g.lineCap = g.lineJoin = 'round'; path ? g.stroke(path) : g.stroke(); }
@@ -81,7 +81,7 @@ export function umbrella(k) {
   L(INK, 3, () => { g.moveTo(30, -14); g.lineTo(8, -160); }); P(k % 4 ? '#5a3f7d' : '#a8324f', () => { g.moveTo(-44, -112); g.quadraticCurveTo(-36, -156, 6, -158); g.quadraticCurveTo(48, -156, 56, -112); for (const x of [31, 6, -19, -44]) g.quadraticCurveTo(x + 12.5, -121, x, -112); });
   L('rgba(255,233,210,.28)', 1.6, () => { for (const x of [-19, 6, 31]) { g.moveTo(6, -158); g.quadraticCurveTo(x, -146, x, -113); } });
 }
-export const font = (px, w = 600) => { g.font = `${w} ${px}px Grenze, Georgia, serif`; };
+export const font = (px, w = 700) => { g.font = `${w} ${px}px Almendra, Georgia, serif`; };
 export function fit(t, x, y, w, px, min = 6) {
   do font(px); while (g.measureText(t).width > w && (px -= .5) > min);
   let s = [...t]; while (g.measureText(s.join('')).width > w && s.length > 2) s = s.slice(0, -1);
@@ -101,10 +101,10 @@ function pour(t, w, max, chop, whole) {
 }
 export function lines(t, w, px, max) { font(px); return pour(t, w, max); }
 /** Fits a text into `maxLines` lines: first it wraps, then it shrinks from `px` to `minPx`, and only then is it cut with "…". `face` is a weight and a family. `whole` is for page text: it never counts on a break inside a name, so the page needs no more lines than this. */
-export function wrap(text, width, px, maxLines, minPx, face = '600 Grenze', whole = false) {
+export function wrap(text, width, px, maxLines, minPx, face = '700 Almendra', whole = false) {
   const [weight, ...family] = face.split(' ');
   for (;; px = Math.max(minPx, px - .5)) {
-    g.font = `${weight} ${px}px "${family.join(' ')}", Grenze, Georgia, serif`; const last = px <= minPx, ls = pour(text, width, Infinity, last, whole);
+    g.font = `${weight} ${px}px "${family.join(' ')}", Georgia, serif`; const last = px <= minPx, ls = pour(text, width, Infinity, last, whole);
     if (ls.length <= maxLines && !ls.some(l => wide(l, width))) return { lines: ls, px, cut: false };
     if (!last) continue;
     const kept = ls.slice(0, maxLines), end = [...kept[kept.length - 1]]; while (end.length > 1 && wide(end.join('').trimEnd() + '…', width)) end.pop();
@@ -136,11 +136,11 @@ export function lantern(x, y, s) {
   g.fillStyle = q; g.fillRect(x - r, Y - r, 2 * r, 2 * r);
 }
 /* The big stone at the end: 150 by 200, standing on y=0. The front is 138 wide and its middle is 6 left of the stone's. Nothing is written in the lowest 34. */
-const ROOM = 122, GOTIC = '600 Grenze Gotisch';
+const ROOM = 122, NAME = '700 Almendra';
 /** What the big stone says and in which sizes. It all gets smaller together, then the portrait does, and only then does the epitaph lose its end. */
 export function engraving(v) {
   let e; for (const [q, ry, max] of [[0, 27, 4], [.25, 27, 4], [.5, 27, 4], [.75, 27, 4], [1, 27, 4], [1, 22, 4], [1, 22, 3], [1, 22, 2], [1, 22, 1]]) {
-    const name = wrap(v.name, ROOM, 17 - 6 * q, 3, 11, GOTIC), when = v.when ? 11 - 2 * q : 0, text = v.epitaph ? wrap(v.epitaph, ROOM, 11 - 2 * q, max, 9, '400 Grenze') : { lines: [], px: 0 };
+    const name = wrap(v.name, ROOM, 17 - 6 * q, 3, 11, NAME), when = v.when ? 11 - 2 * q : 0, text = v.epitaph ? wrap(v.epitaph, ROOM, 11 - 2 * q, max, 9, '400 Almendra') : { lines: [], px: 0 };
     const tall = 13 + 2 * ry + 4 + name.lines.length * name.px * 1.04 + (when && when + 4) + 9 + text.lines.length * text.px * 1.14; e = { ry, name, when, text, tall, spare: Math.max(0, 166 - tall) }; if (tall <= 166) break;
   }
   return e;
@@ -153,8 +153,8 @@ export function stone(v, x, y, { s = 1, ink = 1, plan = engraving(v) } = {}) {
   const { ry, name, text } = plan, rx = ry === 27 ? 22 : 18, oval = () => g.ellipse(0, ry, rx, ry, 0, 0, 7);
   // a photo is 64 square around 51 up, and covers the whole oval
   g.save(); P('#f3dcc6', oval); g.clip(); const k = v.photo ? ry / 31 : rx / 48; g.translate(0, v.photo ? ry + 51 * k : ry * 1.75); g.scale(k, k); thing(v, 0); g.restore(); L('#8f8494', 2.6, oval);
-  g.globalAlpha *= ink; g.fillStyle = '#4a3552'; g.textAlign = 'center'; let at = 2 * ry + 4; const write = (w, face, gap) => { g.font = `${face.split(' ')[0]} ${w.px}px "${face.slice(4)}", Grenze, Georgia, serif`; for (const l of w.lines) { at += w.px * gap; g.fillText(l, 0, at - w.px * .2); } };
-  at += air; write(name, GOTIC, 1.04); if (plan.when) { at += plan.when + 4 + air; fit(v.when, 0, at - 2, ROOM, plan.when, 6); } L('#8f8494', 1.4, () => { g.moveTo(-20, at + 4.5); g.lineTo(20, at + 4.5); }); at += 9 + air; write(text, '400 Grenze', 1.14);
+  g.globalAlpha *= ink; g.fillStyle = '#4a3552'; g.textAlign = 'center'; let at = 2 * ry + 4; const write = (w, face, gap) => { g.font = `${face.split(' ')[0]} ${w.px}px "${face.slice(4)}", Georgia, serif`; for (const l of w.lines) { at += w.px * gap; g.fillText(l, 0, at - w.px * .2); } };
+  at += air; write(name, NAME, 1.04); if (plan.when) { at += plan.when + 4 + air; fit(v.when, 0, at - 2, ROOM, plan.when, 6); } L('#8f8494', 1.4, () => { g.moveTo(-20, at + 4.5); g.lineTo(20, at + 4.5); }); at += 9 + air; write(text, '400 Almendra', 1.14);
   g.restore();
 }
 /** `p` is how far it has grown: the stem first, then the head opens. */

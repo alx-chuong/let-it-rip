@@ -8,7 +8,7 @@ const calm = !!self.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, q) => a + (b - a) * q, ease = p => p * p * (3 - 2 * p);
 const ASK = { lower: ['Let it down gently.', 'Drag the box down, or use the button.'], fill: ['Now the earth.', 'Rub the grave with your finger, or use the button.'], flowers: ['Leave a flower.', 'Tap the ground, as many as you like.'] };
 // caption type: the name and epitaph, then everything else, then the small second line; ACTS is the height of the buttons under them
-const BIG = '600 Grenze Gotisch', TEXT = '400 Grenze', SMALL = 17, ACTS = 62;
+const BIG = '700 Almendra', TEXT = '400 Almendra', SMALL = 17, ACTS = 62;
 const LAST = { leaving: 'See you around.', dying: 'Not dead yet.', should_go: 'I’m still here.' };
 
 /* ---------- a small music box ---------- */
@@ -194,7 +194,7 @@ export function start(host = {}) {
       paintOn(c.getContext('2d')); const words = wrap(D.eulogy.at(-1), 900, 40, 5, 28, TEXT), high = words.px * 1.24, top = Math.round(1350 - 172 - words.lines.length * high);
       W = 1080 / px; C = 1350 / px; H = top / px; T = 1.3; clock = 1e9; day = { a: 1, b: 1, t: OVER }; sky = D.sky; step = 'done'; stone = up = came = 1; grown = 520 / 150 / px;
       g.scale(px, px); hill(W, H, base(), T, sky, true, false, 1); view(); weather(W, H, T, sky, true, 1); bank(W, C, H, sky); vignette(W, C); g.setTransform(1, 0, 0, 1, 0, 0);
-      g.textAlign = 'center'; g.fillStyle = '#ffe9d2'; g.font = `400 ${words.px}px Grenze, Georgia, serif`; words.lines.forEach((l, i) => g.fillText(l, 540, top + 62 + (i + .76) * high));
+      g.textAlign = 'center'; g.fillStyle = '#ffe9d2'; g.font = `400 ${words.px}px Almendra, Georgia, serif`; words.lines.forEach((l, i) => g.fillText(l, 540, top + 62 + (i + .76) * high));
       g.globalAlpha = .7; font(24); g.fillText(`A proper goodbye · ${new Date().toLocaleDateString(undefined, { dateStyle: 'long' })}`, 540, 1350 - 56); return c;
     } finally { ({ W, H, C, T, clock, day, sky, step, stone, up, came, grown } = kept); paintOn(ctx); }
   }
@@ -287,7 +287,7 @@ export function start(host = {}) {
     layout.last = o; size();
   }
   new ResizeObserver(() => layout(layout.last)).observe($('app'));
-  const again = () => { measured = 0; layout(layout.last); }; if (document.fonts?.load) Promise.all(['600 20px Grenze', '400 20px Grenze', '600 20px "Grenze Gotisch"'].map(f => document.fonts.load(f))).then(again, again);
+  const again = () => { measured = 0; layout(layout.last); }; if (document.fonts?.load) Promise.all(['700 20px Almendra', '400 20px Almendra'].map(f => document.fonts.load(f))).then(again, again);
 
   const CROWD = ['mug', 'kettle', 'plant', 'bear', 'robot'];
   const tidy = v => ({ ...v, name: String(v.name || 'It'), epitaph: String(v.epitaph || '') });

@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { inlineView, bundleServer, licences } from './kit/bundle.mjs';
 
 const font = (family, weight, pkg) => ({ family, weight, file: `node_modules/@fontsource/${pkg}/files/${pkg}-latin-${weight}-normal.woff2` });
-const VIEWS = { goodbye: { fonts: [font('Grenze', 400, 'grenze'), font('Grenze', 600, 'grenze'), font('Grenze Gotisch', 600, 'grenze-gotisch')] } };
+const VIEWS = { goodbye: { fonts: [font('Almendra', 400, 'almendra'), font('Almendra', 700, 'almendra')] } };
 
 const { version } = JSON.parse(await readFile('package.json', 'utf8')), manifest = JSON.parse(await readFile('manifest.json', 'utf8')), views = {};
 await rm('dist', { recursive: true, force: true }); await mkdir('dist/bundle', { recursive: true });
@@ -18,5 +18,5 @@ await writeFile('dist/bundle/package.json', '{"type":"module"}\n');
 await writeFile('dist/bundle/manifest.json', JSON.stringify({ ...manifest, version }, null, 2));
 await copyFile('icon.png', 'dist/bundle/icon.png'); await copyFile('LICENSE', 'dist/bundle/LICENSE');
 await writeFile('dist/bundle/THIRD-PARTY-LICENSES', await licences());
-await writeFile('dist/bundle/FONT-LICENSE', (await Promise.all(['grenze', 'grenze-gotisch'].map(p => readFile(`node_modules/@fontsource/${p}/LICENSE`, 'utf8')))).join('\n\n'));
+await copyFile('node_modules/@fontsource/almendra/LICENSE', 'dist/bundle/FONT-LICENSE');
 if (process.argv.includes('--pack')) execFileSync('node', ['node_modules/@anthropic-ai/mcpb/dist/cli/cli.js', 'pack', 'dist/bundle', 'dist/let-it-rip.mcpb'], { stdio: 'inherit' });

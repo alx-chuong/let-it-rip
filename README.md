@@ -88,4 +88,4 @@ To repeat that, run `npx wrangler dev`, then in a second terminal `node test/ser
 
 ## License
 
-[Apache-2.0](LICENSE). Fonts: Grenze and Grenze Gotisch, SIL Open Font License.
+[Apache-2.0](LICENSE). Font: Almendra, SIL Open Font License.

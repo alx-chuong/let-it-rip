@@ -8,7 +8,7 @@ Before this design the funeral was a nice picture with plain text and buttons un
 ## Assumptions
 
 - The view still runs in a sandboxed frame with no network, inline or full screen, as `app.js` declares today.
-- Fonts stay Grenze and Grenze Gotisch. No new font, image or dependency.
+- One font, Almendra, in two weights (decision 16). No other font, image or dependency.
 - Sound stays on by default with the mute button, as today.
 - The inline funeral card may be 12 px taller than today's toy: 430 to 540 px against 418 to 528 px, before a long caption grows it.
 - The cemetery gets the shared parts (card layout, light) and the small changes under "Cemetery". It gets no new feature beyond those.
@@ -32,9 +32,9 @@ The whole toy is one rounded card (`#stage`, radius 14 px). Nothing is drawn on 
 
 | Text | Font | Size steps |
 | - | - | - |
-| Name on arrival, epitaph at the end, cemetery epitaph | Grenze Gotisch 600, line height 1.1 | 28, 24, 21 px: steps down while the text needs more than 3 lines |
-| Eulogy lines and prompts | Grenze 400, line height 1.24 | 23, 20, 18 px: steps down while the tallest line needs more than 5 lines |
-| Small second line | Grenze 400 | 17 px |
+| Name on arrival, epitaph at the end, cemetery epitaph | Almendra 700, line height 1.1 | 28, 24, 21 px: steps down while the text needs more than 3 lines |
+| Eulogy lines and prompts | Almendra 400, line height 1.24 | 23, 20, 18 px: steps down while the tallest line needs more than 5 lines |
+| Small second line | Almendra 400 | 17 px |
 
 One size is chosen per funeral, not per line. Caption width is at most 640 px, centred. Colours: caption `#ffe9d2`, small line `#e9cdbb`. Main button: `#ffe9d2` with `#2b1436` text. Other buttons: clear, 1 px border `rgba(255,233,210,.45)`, `#ffe9d2` text. Focus ring in the band: 3 px `#ffe9d2`, 2 px away. Button sizes stay as today (46 px high, 12 px radius).
 
@@ -98,7 +98,7 @@ The name on the box wraps to 2 lines before it shrinks (13 px down to 8.5 px), a
 
 ### The big stone (built)
 
-At the end the stone is 150 x 200 scene units, standing at the grave. From the top: the portrait oval (44 x 54), the name (Grenze Gotisch 600), the years (Grenze 600, 11 px), a 40-wide rule, the epitaph (Grenze 400, 11 px down to 9 px, up to 4 lines, 122 wide). No engraving sits in the bottom 34 units, so the mound never covers it. If it does not all fit, sizes step down together, then the oval shrinks to 36 x 44, then the epitaph on the stone ends in "…". The caption always shows the whole epitaph.
+At the end the stone is 150 x 200 scene units, standing at the grave. From the top: the portrait oval (44 x 54), the name (Almendra 700), the years (Almendra 700, 11 px), a 40-wide rule, the epitaph (Almendra 400, 11 px down to 9 px, up to 4 lines, 122 wide). No engraving sits in the bottom 34 units, so the mound never covers it. If it does not all fit, sizes step down together, then the oval shrinks to 36 x 44, then the epitaph on the stone ends in "…". The caption always shows the whole epitaph.
 
 - Where the scene is too short for it (a small full-screen window), the whole stone is scaled down so its top is at least 12 units below the top of the scene.
 - Mourners move out to stay at least 8 units clear of the stone; none that was on screen is pushed off.
@@ -109,7 +109,7 @@ At the end the stone is 150 x 200 scene units, standing at the grave. From the t
 "Save the picture" saves a card made for sharing, not a copy of the screen: a 1080 x 1350 px PNG.
 
 - Sky and hills at `day` 1; the big stone 520 px wide in the middle; up to 4 mourners beside it; the person's flowers and the mourners' flowers.
-- On the bank: the last eulogy line (Grenze 400, 40 px, up to 5 lines), and under it "A proper goodbye · " plus today's date in the person's locale (Grenze 600, 24 px, 70% strength).
+- On the bank: the last eulogy line (Almendra 400, 40 px, up to 5 lines), and under it "A proper goodbye · " plus today's date in the person's locale (Almendra 700, 24 px, 70% strength).
 - A photo the person added appears in the oval, as it does in today's saved picture. The speech bubble is left out, as today.
 - The file name rule and the "Saved" / "Not saved" button text stay as today.
 
@@ -151,7 +151,7 @@ Partial input is only stored when it arrives; painting happens at most once per 
 
 ## Rules and limits (built)
 
-- Built view size: at most 360 KB (313 KB before this design, 326 KB as built). Past it, the build's test fails.
+- Built view size: at most 360 KB (313 KB before this design, 326 KB as built, 295 KB with Almendra). Past it, the build's test fails.
 - Things in motion at once: 90 clods (today's), 24 dust puffs, 40 + 4 flowers. Past a limit, new ones are not made.
 - Narrowest supported card: 280 px. Narrower may clip.
 - `funeral.js` is the one home of the input limits; `clean` (postponed) repeats all of them. The ones the layout in this design relies on: eulogy line 180 characters, 6 lines; epitaph 90; name and title 48; dates 14; 40 shapes; 4 mourners; 24 graves. One item past a list limit is dropped; one character past a text limit is cut.
@@ -169,7 +169,7 @@ Unchanged. The saved view state stays `{ v: 1, step: 'done', flowers: [{ x, y, k
 - Postponed: `clean(args)` is exported from `scene.js`. It returns a new object and never throws.
 - Postponed: `main.js`, two changes: `ontoolinput` calls `scene.preparing(p.arguments, true)`; and each call held back until the view is connected is run on its own, so one that fails cannot stop the ones behind it.
 - Postponed: `preview.js` gains a fifth sample button, "Being written", which replays the repo sample through `preparing` as growing snapshots over 4 s and then shows it.
-- `art.js` gains: `light(kind, day, still)` (the blended colours; `still` is for a cemetery, which keeps the sky it has today), a `day` argument on `hill` and `weather`, `bank(W, H, top, kind)`, `stone(v, x, y, opts)` (the big stone), and `wrap(text, width, px, maxLines, minPx, face)` returning `{ lines, px, cut }`, which the captions, the box, the big stone and the title of a cemetery use and tests can call. `face` is the weight and family to measure in, such as `'600 Grenze Gotisch'`; left out, it is `'600 Grenze'`. A last argument, `whole`, is for the captions: a browser does not break a word such as `node_modules` at its join, so their lines are counted without that break.
+- `art.js` gains: `light(kind, day, still)` (the blended colours; `still` is for a cemetery, which keeps the sky it has today), a `day` argument on `hill` and `weather`, `bank(W, H, top, kind)`, `stone(v, x, y, opts)` (the big stone), and `wrap(text, width, px, maxLines, minPx, face)` returning `{ lines, px, cut }`, which the captions, the box, the big stone and the title of a cemetery use and tests can call. `face` is the weight and family to measure in, such as `'400 Almendra'`; left out, it is `'700 Almendra'`. A last argument, `whole`, is for the captions: a browser does not break a word such as `node_modules` at its join, so their lines are counted without that break.
 
 ## Failure handling (built)
 
@@ -222,6 +222,8 @@ The gate is two parts, both needed for the first version.
 14. **A cemetery's sky does not move: its `day` stays 0.** A cemetery has no steps to show progress through, and it keeps the sky it has today. Rejected: a later time of day for a sadder mood, which would change every existing cemetery's look. Approved by the user 2026-12-24.
 15. **Live drawing is postponed; the first version has the other three parts.** Claude Desktop sent no partial input in either test run and gave the scene everything at once, 0.1 s after it started, so the code would never be seen there. Decisions 9 and 13 stay approved and apply when it is built. Rejected: building all of it for other chat apps, none of which was tried; building only the pulsing light, which would show for 0.1 s. Approved by the user 2026-12-24.
 
+16. **The font is Almendra, in two weights, added from bytes in the page's script.** Chosen by the user from nine sets shown in the real scenes. The content policy in the MCP Apps spec blocks fonts from `data:` addresses, which is how Grenze was loaded, so a strict chat app showed Georgia. Rejected: keeping Grenze Gotisch and Grenze; Fraunces, which was recommended; Cinzel, whose capitals spoil names such as `Novel_draft_FINAL`. Approved by the user 2026-12-24.
+
 ## Open questions
 
 None open. Both were settled by the test run of 2026-12-24 in Claude Desktop on Windows, one funeral and one cemetery:
@@ -237,3 +239,4 @@ None open. Both were settled by the test run of 2026-12-24 in Claude Desktop on 
 - Change 4, 2026-12-24: live drawing is postponed (decision 15) and both open questions are answered, after the test run in Claude Desktop. The parts it touched are marked postponed; the review set is 43 new screens and there are 9 new tests. Approved by the user on 2026-12-24.
 - Change 5, 2026-12-24: built, and the review screens approved by the user. No decision changed. Written down from building it: `wrap` has a last argument for the captions (Interfaces).
 - Change 6, 2026-12-24: no decision changed. Written down from the code: `light` has a last argument for a cemetery, `weather` takes `day`, and the title of a cemetery uses `wrap` (Interfaces); the size as built (Rules and limits); what "today" means (introduction).
+- Change 7, 2026-12-24: the font is Almendra instead of Grenze Gotisch and Grenze (decision 16), and it loads under the strictest content policy. Approved by the user on 2026-12-24.

@@ -8,14 +8,14 @@ import { readFileSync } from 'node:fs';
 import worker from '../dist/hosted/worker.js';
 
 assert.equal(years({ born: '2018' }), 'born 2018'); assert.equal(years({ born: '2018', status: 'dying' }), '2018 – any day now');
-{ assert.match(readFileSync('dist/bundle/LICENSE', 'utf8'), /Apache License/); const l = readFileSync('dist/bundle/FONT-LICENSE', 'utf8'); assert.match(l, /The Grenze Project Authors/); assert.match(l, /The Grenze Gotisch Project Authors/);
+{ assert.match(readFileSync('dist/bundle/LICENSE', 'utf8'), /Apache License/); const l = readFileSync('dist/bundle/FONT-LICENSE', 'utf8'); assert.match(l, /Reserved Font Name 'Almendra'/); assert.match(l, /SIL Open Font License/);
   const t = readFileSync('dist/bundle/THIRD-PARTY-LICENSES', 'utf8'); for (const n of ['zod', '@modelcontextprotocol/server', '@modelcontextprotocol/ext-apps']) assert.ok(t.includes(`${n} `), `no licence for ${n}`); }
 
 async function check(label, transport) {
   const c = new Client({ name: 'test', version: '1' }); await c.connect(transport); assert.equal(c.getServerVersion().title, 'Let it RIP');
   const { tools } = await c.listTools(); assert.deepEqual(tools.map(t => t.name).sort(), ['hold_funeral', 'open_cemetery']);
   const uri = tools[0]._meta.ui.resourceUri; assert.match(uri, /^ui:\/\//); assert.ok(tools.every(t => t.annotations.readOnlyHint));
-  const { contents } = await c.readResource({ uri }); assert.equal(contents[0].mimeType, 'text/html;profile=mcp-app'); assert.match(contents[0].text, /^<!DOCTYPE html>/); assert.doesNotMatch(contents[0].text, /(src|href)="https?:/);
+  const { contents } = await c.readResource({ uri }); assert.equal(contents[0].mimeType, 'text/html;profile=mcp-app'); assert.match(contents[0].text, /^<!DOCTYPE html>/); assert.doesNotMatch(contents[0].text, /(src|href)="https?:/); assert.match(contents[0].text, /new FontFace/); assert.doesNotMatch(contents[0].text, /@font-face|url\(["']?data:/); // the content policy of the spec blocks fonts from data: addresses
   for (const f of [RUNNERS, REPO]) { const r = await c.callTool({ name: 'hold_funeral', arguments: f }); assert.ok(!r.isError, JSON.stringify(r.content)); assert.equal(r.structuredContent.name, f.name); assert.match(r.content[0].text, /Nothing real was deleted/); }
   const m = await c.callTool({ name: 'open_cemetery', arguments: CEMETERY }); assert.equal(m.structuredContent.graves.length, 7); assert.match(m.content[0].text, /any day now/);
   for (const [name, bad] of [['hold_funeral', { name: 'x' }], ['hold_funeral', { ...RUNNERS, eulogy: ['a'.repeat(999), 'b'] }], ['hold_funeral', { ...RUNNERS, look: 'person' }], ['open_cemetery', { title: 'x', graves: [] }]]) {
