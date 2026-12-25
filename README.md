@@ -2,9 +2,9 @@
 
 **Hold a funeral for anything, right in your AI chat. Your agent writes the eulogy, you bring the shovel.**
 
-<a href="docs/demo.mp4?raw=true"><img src="docs/images/demo.png" alt="A headstone at dusk for IBM Bob, 2025 to any day now, Down for maintenance. Four mourners in small black hats stand around it: a phone, a robot, a page labelled COBOL and a laptop. Bob, a small robot in a blue hard hat, leans out from behind the stone and says: I’m still here."></a>
+<img src="docs/images/demo.png" alt="A headstone at dusk for IBM Bob, 2025 to any day now, Down for maintenance. Four mourners in small black hats stand around it: a phone, a robot, a page labelled COBOL and a laptop. Bob, a small robot in a blue hard hat, leans out from behind the stone and says: I’m still here.">
 
-**[Download the film](docs/demo.mp4?raw=true)** (42 seconds with sound, 7 MB). The scene and the sounds are the real app. The chat window is a stand-in, and the wait is cut. IBM Bob is alive and well. He belongs to IBM, which had no part in this.
+IBM Bob is alive and well. He belongs to IBM, which had no part in this.
 
 Old shoes. A dead side project. The meeting that should have been an email. Your agent says a few words and draws the departed, then you lower the box, fill in the grave, leave flowers and get a headstone, with a memorial card to keep. For bigger losses, it opens a whole cemetery.
 
@@ -116,4 +116,4 @@ To repeat that, run `npx wrangler dev`, then in a second terminal `node test/ser
 
 ## License
 
-[Apache-2.0](LICENSE). Font: Almendra, SIL Open Font License. The IBM Bob name and character in the film belong to IBM and are not covered by this license.
+[Apache-2.0](LICENSE). Font: Almendra, SIL Open Font License. The IBM Bob name and character in the picture belong to IBM and are not covered by this license.
