@@ -40,7 +40,7 @@ One size is chosen per funeral, not per line. Caption width is at most 640 px, c
 
 When a press changes the caption, the text is replaced at once and the new text fades in over 240 ms while rising 6 px. There is no fade out, so the page text is always current. A name that grows while waiting is replaced in place with no fade.
 
-## The ceremony, step by step (designed)
+## The ceremony, step by step (built)
 
 Steps, button labels and prompts stay as today, with two additions: the lowering step gets the small line "Drag the box down, or use the button.", and the flowers step gets a second button "Leave a flower" (see "Flowers").
 
@@ -86,17 +86,17 @@ Bank colour: dusk `#21142b`, rain `#1b2530`, night `#0a0f24`, snow `#2b3757`, no
 
 Same music-box voice. Each "Go on" plays the next phrase of one tune (6 phrases, one per possible eulogy line) so the ceremony plays a whole melody; the bell at the stone resolves it. New single sounds: lid knock, bell. There is no looping or background sound. Where the device supports it, the box landing and the stone stopping also give a 12 ms vibration, unless sound is muted.
 
-### Reduced motion (designed)
+### Reduced motion (built)
 
 With reduced motion every change above jumps straight to its end state: no fades, particles, bump, hops or growing flowers. `day` still changes, in one jump per step. A screenshot taken 50 ms after a press equals one taken 2 s later.
 
-## The stone and the saved picture (designed)
+## The stone and the saved picture (built)
 
-### Names on the box and stones (designed)
+### Names on the box and stones (built)
 
 The name on the box wraps to 2 lines before it shrinks (13 px down to 8.5 px), and is cut with "…" only after both. On the big stone it wraps to 3 lines (17 px down to 11 px).
 
-### The big stone (designed)
+### The big stone (built)
 
 At the end the stone is 150 x 200 scene units, standing at the grave. From the top: the portrait oval (44 x 54), the name (Grenze Gotisch 600), the years (Grenze 600, 11 px), a 40-wide rule, the epitaph (Grenze 400, 11 px down to 9 px, up to 4 lines, 122 wide). No engraving sits in the bottom 34 units, so the mound never covers it. If it does not all fit, sizes step down together, then the oval shrinks to 36 x 44, then the epitaph on the stone ends in "…". The caption always shows the whole epitaph.
 
@@ -104,7 +104,7 @@ At the end the stone is 150 x 200 scene units, standing at the grave. From the t
 - Mourners move out to stay at least 8 units clear of the stone; none that was on screen is pushed off.
 - For a thing that is not gone yet (`leaving`, `dying`, `should_go`), today's joke stays: the thing leans out from behind the stone's right edge, the stone hiding its near side, and mourners on that side stand a further 30 units out. Its speech bubble sits above it, inside the card and clear of the corner buttons.
 
-### The memorial card (designed)
+### The memorial card (built)
 
 "Save the picture" saves a card made for sharing, not a copy of the screen: a 1080 x 1350 px PNG.
 
@@ -149,7 +149,7 @@ Partial input is only stored when it arrives; painting happens at most once per 
 - The chosen stone has a soft lantern glow, lifts 3 px (today's) and is 1.08 size, replacing today's yellow disc.
 - Left and right arrow keys do the same as "Previous" and "Next" while focus is in the card.
 
-## Rules and limits (designed)
+## Rules and limits (built)
 
 - Built view size: at most 360 KB (313 KB today). Past it, the build's test fails.
 - Things in motion at once: 90 clods (today's), 24 dust puffs, 40 + 4 flowers. Past a limit, new ones are not made.
@@ -158,11 +158,11 @@ Partial input is only stored when it arrives; painting happens at most once per 
 - A paint error never escapes the scene. Painting is guarded wherever it is called (the frame loop, a resize, a layout change), and a guarded paint that fails puts the canvas state back as it found it.
 - No network, no new host call, no chat message. The only things sent out stay as today: the finish note to Claude, the saved view state, the saved picture.
 
-## Data (designed)
+## Data (built)
 
 Unchanged. The saved view state stays `{ v: 1, step: 'done', flowers: [{ x, y, k }] }`, so a funeral finished before this change reopens at the big stone with its flowers.
 
-## Interfaces (designed)
+## Interfaces (built)
 
 - Page ids kept: `#app`, `#stage`, `#c`, `#say`, `#acts`, `#mute`, `#full`, `#file`. New: `#band`. `#say` and `#acts` move inside `#stage`. `preview.html` repeats the styles of `index.html` and changes with it.
 - `start(host)` in `scene.js` returns the same object, plus `card()`, which returns the 1080 x 1350 canvas. Postponed: `preparing` gains its second argument, `complete`. `host` is unchanged.
@@ -171,7 +171,7 @@ Unchanged. The saved view state stays `{ v: 1, step: 'done', flowers: [{ x, y, k
 - Postponed: `preview.js` gains a fifth sample button, "Being written", which replays the repo sample through `preparing` as growing snapshots over 4 s and then shows it.
 - `art.js` gains: `light(kind, day)` (the blended colours), a `day` argument on `hill`, `bank(W, H, top, kind)`, `stone(v, x, y, opts)` (the big stone), and `wrap(text, width, px, maxLines, minPx, face)` returning `{ lines, px, cut }`, which the captions, the box and the big stone use and tests can call. `face` is the weight and family to measure in, such as `'600 Grenze Gotisch'`; left out, it is `'600 Grenze'`.
 
-## Failure handling (designed)
+## Failure handling (built)
 
 | What goes wrong | What the person sees | State and retry |
 | - | - | - |

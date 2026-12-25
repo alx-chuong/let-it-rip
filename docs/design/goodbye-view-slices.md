@@ -19,7 +19,7 @@ Out of scope: a live run in Claude as a release gate (decision 4), chat messages
 | 1 | Streaming and saving check in Claude | none | | 2, 3, 4 | Done (af85e42) |
 | 2 | One card with the words on the picture | none | | 1 | Done (e775c7e) |
 | 3 | The staged ceremony and the moving light | 2 | | 1 | Done (28a3eba) |
-| 4 | The big stone and the memorial card | 3 | | 1 | to do |
+| 4 | The big stone and the memorial card | 3 | | 1 | Done (7bfc5f5) |
 | 5 | The scene draws itself while Claude writes | 1, 3 | | | postponed (decision 15) |
 | 6 | Cemetery stones and the review set | 4 | | | to do |
 
