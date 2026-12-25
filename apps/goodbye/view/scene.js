@@ -1,5 +1,5 @@
 // The ceremony and the cemetery. Knows nothing about MCP: `host` carries whatever the app around it can do.
-import { P, L, g, paintOn, thing, legs, hat, slab, stone as headstone, engraving, flower, umbrella, hill, bank, vignette, weather, fit, font, wrap, hump, slow, pop, THINGS } from './art.js';
+import { P, L, g, paintOn, thing, legs, hat, slab, lantern, stone as headstone, engraving, flower, umbrella, hill, bank, vignette, weather, fit, font, wrap, hump, slow, pop, THINGS } from './art.js';
 import { years } from '../years.js';
 
 const $ = id => document.getElementById(id);
@@ -200,7 +200,8 @@ export function start(host = {}) {
   function view() {
     const b = base(), x = gx();
     if (mode === 'cemetery') {
-      for (const p of plots()) { if (p.i === pick) { g.save(); g.shadowBlur = 0; P('rgba(255,226,168,.55)', () => g.ellipse(p.x - 2, p.y - 38 * p.s, 44 * p.s, 54 * p.s, 0, 0, 7)); g.restore(); } slab({ ...p.v, when: years(p.v) }, p.x, p.y - (p.i === pick && !calm ? 3 : 0), p.s); }
+      const all = plots(), mine = all[pick], first = pick - pick % per(); // the light falls on the rows behind, and stands behind its own row
+      for (const p of all) { const on = p === mine; if (p.i === first) lantern(mine.x, mine.y, mine.s); slab({ ...p.v, when: years(p.v) }, p.x, p.y - (on && !calm ? 3 : 0), p.s * (on ? 1.08 : 1), p.i); }
       return;
     }
     if (mode === 'wait') { g.save(); g.translate(x, b + 44); g.scale(.9, .9); shade(2, 13, 32); legs(); thing({ look: 'mug' }, T, {}); hat(1, 'mug'); g.restore(); return; }
@@ -230,7 +231,10 @@ export function start(host = {}) {
   const spot = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / S, (e.clientY - r.top) / S]; };
   cv.addEventListener('pointerdown', e => {
     if (step === 'lower' || step === 'fill') settle(); const [x, y] = spot(e); held = [x, y, drop]; try { cv.setPointerCapture(e.pointerId); } catch { /* fine without */ }
-    if (mode === 'cemetery') { const h = plots().filter(p => Math.abs(p.x - x) < 28 && y < p.y + 6 && y > p.y - 82 * p.s).pop(); if (h) visit(h.i); }
+    if (mode === 'cemetery') { const h = plots().filter(p => Math.abs(p.x - x) < 28 && y < p.y + 6 && y > p.y - 88 * p.s).pop(); if (h) visit(h.i); }
+  });
+  $('stage').addEventListener('keydown', e => {
+    const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!by || mode !== 'cemetery' || D.graves.length < 2 || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); visit(pick + by);
   });
   cv.addEventListener('pointermove', e => {
     if (!held || mode !== 'funeral') return; const [x, y] = spot(e);

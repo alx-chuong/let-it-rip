@@ -111,17 +111,29 @@ export function wrap(text, width, px, maxLines, minPx, face = '600 Grenze') {
     kept[kept.length - 1] = end.join('').trimEnd() + '…'; return { lines: kept, px, cut: true };
   }
 }
-export function slab(v, x, y, s, t = 0) {
-  g.save(); g.translate(x, y); g.scale(s, s);
-  P('rgba(30,15,35,.35)', () => g.ellipse(6, 2, 34, 6, 0, 0, 7));
-  const top = (a, b) => { g.moveTo(a, 0); g.lineTo(a, -50); g.quadraticCurveTo(a, -80, (a + b) / 2, -80); g.quadraticCurveTo(b, -80, b, -50); g.lineTo(b, 0); };
-  P('#8f8494', () => top(-26, 27)); P('#cfc3cd', () => top(-29, 22));
+/* The small stones of a cemetery, 80 tall from `a` across to `b`: round on top, pointed, and square with shoulders. */
+const TOPS = [
+  (a, b) => { g.moveTo(a, 0); g.lineTo(a, -50); g.quadraticCurveTo(a, -80, (a + b) / 2, -80); g.quadraticCurveTo(b, -80, b, -50); g.lineTo(b, 0); },
+  (a, b) => { g.moveTo(a, 0); g.lineTo(a, -46); g.quadraticCurveTo(a, -63, (a + b) / 2, -82); g.quadraticCurveTo(b, -63, b, -46); g.lineTo(b, 0); },
+  (a, b) => { g.moveTo(a, 0); g.lineTo(a, -62); g.quadraticCurveTo(a + 8, -63, a + 8, -71); g.lineTo(a + 8, -80); g.lineTo(b - 8, -80); g.lineTo(b - 8, -71); g.quadraticCurveTo(b - 8, -63, b, -62); g.lineTo(b, 0); },
+];
+/** How the stone at place `i` of a cemetery is cut: which top, how many degrees it leans and how tall it is. Only the place decides, so a stone never changes. */
+export const cut = i => ({ top: (i + Math.floor(i / 3)) % 3, lean: rnd(i + 1, 3.71) * 6 - 3, tall: .92 + rnd(i + 1, 7.57) * .16 });
+export function slab(v, x, y, s, i) {
+  const { top, lean, tall } = cut(i), shape = TOPS[top]; g.save(); g.translate(x, y); g.scale(s, s);
+  P('rgba(30,15,35,.35)', () => g.ellipse(6, 2, 34, 6, 0, 0, 7)); g.rotate(lean * Math.PI / 180);
+  g.save(); g.scale(1, tall); P('#8f8494', () => shape(-26, 27)); P('#cfc3cd', () => shape(-29, 22)); g.restore(); g.translate(0, 40 * (1 - tall));
   g.save(); g.beginPath(); g.ellipse(-3.5, -57, 13, 16, 0, 0, 7); g.fillStyle = '#f3dcc6'; g.fill(); g.clip(); g.translate(-3.5, -45);
   if (v.photo) { g.translate(0, 11); g.scale(.5, .5); } else g.scale(.27, .27);
-  thing(v, t); g.restore(); L('#8f8494', 1.6, () => g.ellipse(-3.5, -57, 13, 16, 0, 0, 7));
+  thing(v, 0); g.restore(); L('#8f8494', 1.6, () => g.ellipse(-3.5, -57, 13, 16, 0, 0, 7));
   g.fillStyle = '#4a3552'; g.textAlign = 'center'; const ls = lines(v.name, 45, 9.5, 2);
   ls.forEach((l, i) => fit(l, -3.5, (ls.length > 1 ? -28 : -23) + i * 9, 46, 9.5, 5)); if (v.when) fit(v.when, -3.5, -9, 46, 8, 5);
   g.restore();
+}
+/** The light of a lantern behind a small stone that stands at `x`, `y`. */
+export function lantern(x, y, s) {
+  const r = 84 * s, Y = y - 38 * s, q = g.createRadialGradient(x, Y, 0, x, Y, r); q.addColorStop(0, 'rgba(255,220,150,.95)'); q.addColorStop(.5, 'rgba(255,214,140,.68)'); q.addColorStop(1, 'rgba(255,206,120,0)');
+  g.fillStyle = q; g.fillRect(x - r, Y - r, 2 * r, 2 * r);
 }
 /* The big stone at the end: 150 by 200, standing on y=0. The front is 138 wide and its middle is 6 left of the stone's. Nothing is written in the lowest 34. */
 const ROOM = 122, GOTIC = '600 Grenze Gotisch';

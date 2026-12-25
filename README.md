@@ -2,12 +2,13 @@
 
 Small toys that open inside a Claude chat. One MCP connector, called Chat toys for now, with one toy so far.
 
-**A proper goodbye** holds a short funeral for anything that is finished, or ought to be. Claude writes the eulogy and draws the departed. You lower the box, fill in the grave, leave flowers and get a headstone. It can also open a whole cemetery. It only shows a scene: it never deletes or changes anything, and it keeps nothing.
+**A proper goodbye** holds a short funeral for anything that is finished, or ought to be. Claude writes the eulogy and draws the departed. You lower the box, fill in the grave, leave flowers and get a headstone, with a memorial card to save. It can also open a whole cemetery. It only shows a scene: it never deletes or changes anything, and it keeps nothing.
 
 ## Try it on your computer
 
-1. Run `npm install` and `npm run pack`, then open `dist/chat-toys.mcpb` with Claude Desktop (Mac or Windows) and press Install.
-2. Start a new chat and ask for something like:
+1. Run `npm install` and `npm run pack`.
+2. In Claude Desktop (Mac or Windows), go to Settings, Extensions, Advanced settings, Install Extension… and pick `dist/chat-toys.mcpb`.
+3. Start a new chat and ask for something like:
    - "Hold a funeral for my old running shoes, 2020 to 2026"
    - "Look at this photo and bury it" (with a photo attached)
    - "Open a cemetery for products Google shut down"
@@ -22,12 +23,15 @@ npm test          # builds, then runs everything
 npm run pack      # makes dist/chat-toys.mcpb
 ```
 
+To look at the scene without Claude, open `dist/goodbye-preview.html` in a browser after a build. It plays made-up samples.
+
 | Where | What |
 | - | - |
 | `apps/goodbye/app.js` | what Claude is told, and the two tools |
 | `apps/goodbye/funeral.js` | what a funeral may contain |
 | `apps/goodbye/view/` | the scene: `art.js` paints, `scene.js` runs the ceremony, `main.js` talks to the chat |
 | `kit/` | shared by every toy: the server and the bundling |
+| `docs/design/` | how the ceremony is meant to look and work, and why |
 | `src/toys.js` | the list of toys |
 | `src/local.js`, `src/hosted.js` | the two ways to run it |
 

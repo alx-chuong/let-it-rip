@@ -142,7 +142,7 @@ The departed stands at the same place and size as in the arrival step. When the 
 
 Partial input is only stored when it arrives; painting happens at most once per frame. Once an error or cancel message is shown, later partial input is ignored.
 
-## Cemetery (designed)
+## Cemetery (built)
 
 - Same card layout: the chosen grave's epitaph and name in the caption, "Previous" and "Next" in the band.
 - Stones come in 3 shapes (round top as today, pointed, square with shoulders), each leaning up to 3 degrees and up to 8% taller or shorter. Shape, lean and height are fixed by the grave's position in the list, so they never change between visits.
