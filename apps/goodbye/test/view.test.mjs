@@ -18,8 +18,9 @@ const button = (ui, t) => [...ui.win.document.querySelectorAll('#acts button')].
 // jsdom keeps the focus on a disabled button and browsers don't, so check that it is never really disabled
 const busy = (ui, t) => { const b = button(ui, t); assert.equal(b.disabled, false, `${t} would drop the focus`); assert.equal(b.getAttribute('aria-disabled'), 'true'); };
 const pixels = s => { const c = createCanvas(s.width, s.height).getContext('2d'); c.drawImage(s, 0, 0); return Buffer.from(c.getImageData(0, 0, s.width, s.height).data.buffer); };
-/** How many pixels have the grey of a stone's face. */
-const grey = s => { const d = pixels(s); let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] === 0xcf && d[i + 1] === 0xc3 && d[i + 2] === 0xcd) n++; return n; };
+/** How many pixels have exactly this colour, from row `y` down: the grey of a stone's face, the ink of what is written on it, or the cream of the words on the bank. */
+const count = (s, c, y = 0) => { const d = pixels(s), [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); let n = 0; for (let i = y * s.width * 4; i < d.length; i += 4) if (d[i] === r && d[i + 1] === g && d[i + 2] === b) n++; return n; };
+const grey = s => count(s, '#cfc3cd'), ink = s => count(s, '#4a3552'), cream = s => count(s, '#ffe9d2', Math.round(s.height * .87));
 const until = async (f, ms = 12000) => { for (const t = Date.now(); Date.now() - t < ms; await wait(50)) if (f()) return; };
 async function full(name, f, o) {
   const ui = await open('hold_funeral', f, o), shots = []; assert.match(ui.first, /coat/); assert.ok(ui.text().startsWith(f.name)); await wait(2300); shots.push(await ui.shot());
@@ -29,7 +30,7 @@ async function full(name, f, o) {
   assert.match(ui.text(), /Leave a flower/); for (const x of [150, 185, 215, 240]) { ui.touch('pointerdown', x, 300); ui.touch('pointerup', x, 300); }
   await wait(1300); shots.push(await ui.shot());
   ui.press('Raise the stone'); await wait(4200); shots.push(await ui.shot()); assert.ok(ui.text().startsWith(f.epitaph)); assert.match(ui.log.context[0], /left 4 flowers/); assert.equal(ui.log.state.flowers.length, 4);
-  ui.press('Save the picture'); await wait(80); assert.match(ui.log.files[0].uri, /\.png$/); const card = Buffer.from(ui.log.files[0].blob, 'base64'), img = await loadImage(card); writeFileSync(`dist/shots/card-${name}.png`, card); assert.deepEqual([img.width, img.height], [1080, 1350]); assert.ok(grey(img) > 50000, `the card has no stone, ${grey(img)}`);
+  ui.press('Save the picture'); await wait(80); assert.match(ui.log.files[0].uri, /\.png$/); const card = Buffer.from(ui.log.files[0].blob, 'base64'), img = await loadImage(card); writeFileSync(`dist/shots/card-${name}.png`, card); assert.deepEqual([img.width, img.height], [1080, 1350]); assert.ok(grey(img) > 50000, `the card has no stone, ${grey(img)}`); assert.ok(ink(img) > 6000 && cream(img) > 800, `the card is missing its words, ${ink(img)} on the stone and ${cream(img)} under it`); { const n = ink(shots.at(-1)) - ink(shots.at(-2)); assert.ok(n > 700, `nothing is written on the stone, ${n}`); }
   if (f.sky === 'dusk') { const [first, last] = [shots[0], shots.at(-1)].map(s => pixels(s).subarray(0, 3).join()); assert.notEqual(first, last, 'the sky should move on between the arrival and the stone'); }
   await sheet(name, shots); assert.deepEqual(ui.errors, []); console.log(`ok   ${name}: whole ceremony, ${ui.log.files[0].uri}`); return ui;
 }

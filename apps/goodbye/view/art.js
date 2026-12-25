@@ -139,7 +139,8 @@ export function stone(v, x, y, { s = 1, ink = 1, plan = engraving(v) } = {}) {
   const top = (a, b) => { g.moveTo(a, 0); g.lineTo(a, -125); g.quadraticCurveTo(a, -200, (a + b) / 2, -200); g.quadraticCurveTo(b, -200, b, -125); g.lineTo(b, 0); };
   P('#8f8494', () => top(-63, 75)); P('#cfc3cd', () => top(-75, 63)); g.translate(-6, -187 + Math.min(14, plan.spare * .35)); const air = Math.min(5, plan.spare * .12); // a short engraving is spread out a little
   const { ry, name, text } = plan, rx = ry === 27 ? 22 : 18, oval = () => g.ellipse(0, ry, rx, ry, 0, 0, 7);
-  g.save(); P('#f3dcc6', oval); g.clip(); const k = v.photo ? ry / 31 : rx / 48; g.translate(0, v.photo ? ry + 51 * k : ry * 1.75); g.scale(k, k); thing(v, 0); // a photo is 64 square around 51 up, and covers the whole oval g.restore(); L('#8f8494', 2.6, oval);
+  // a photo is 64 square around 51 up, and covers the whole oval
+  g.save(); P('#f3dcc6', oval); g.clip(); const k = v.photo ? ry / 31 : rx / 48; g.translate(0, v.photo ? ry + 51 * k : ry * 1.75); g.scale(k, k); thing(v, 0); g.restore(); L('#8f8494', 2.6, oval);
   g.globalAlpha *= ink; g.fillStyle = '#4a3552'; g.textAlign = 'center'; let at = 2 * ry + 4; const write = (w, face, gap) => { g.font = `${face.split(' ')[0]} ${w.px}px "${face.slice(4)}", Grenze, Georgia, serif`; for (const l of w.lines) { at += w.px * gap; g.fillText(l, 0, at - w.px * .2); } };
   at += air; write(name, GOTIC, 1.04); if (plan.when) { at += plan.when + 4 + air; fit(v.when, 0, at - 2, ROOM, plan.when, 6); } L('#8f8494', 1.4, () => { g.moveTo(-20, at + 4.5); g.lineTo(20, at + 4.5); }); at += 9 + air; write(text, '400 Grenze', 1.14);
   g.restore();
