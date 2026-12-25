@@ -12,12 +12,12 @@ const BIG = '600 Grenze Gotisch', TEXT = '400 Grenze', SMALL = 17, ACTS = 62;
 const LAST = { leaving: 'See you around.', dying: 'Not dead yet.', should_go: 'I’m still here.' };
 
 /* ---------- a small music box ---------- */
-let ac, quiet = false;
+let ac, out, quiet = false; // every note goes through `out`, so that muting also stops the ones already on their way
 function note(f, t = 0, v = .12, l = 1.6) {
   if (quiet) return;
   try {
-    ac ??= new (self.AudioContext || self.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume();
-    for (const [m, q] of [[1, 1], [3, .22], [5.4, .07]]) { const o = ac.createOscillator(), e = ac.createGain(), s = ac.currentTime + t; o.frequency.value = f * m; e.gain.setValueAtTime(0, s); e.gain.linearRampToValueAtTime(v * q, s + .008); e.gain.exponentialRampToValueAtTime(.0001, s + l / m ** .5); o.connect(e).connect(ac.destination); o.start(s); o.stop(s + l); }
+    if (!ac) { ac = new (self.AudioContext || self.webkitAudioContext)(); out = ac.createGain(); out.connect(ac.destination); } if (ac.state === 'suspended') ac.resume();
+    for (const [m, q] of [[1, 1], [3, .22], [5.4, .07]]) { const o = ac.createOscillator(), e = ac.createGain(), s = ac.currentTime + t; o.frequency.value = f * m; e.gain.setValueAtTime(0, s); e.gain.linearRampToValueAtTime(v * q, s + .008); e.gain.exponentialRampToValueAtTime(.0001, s + l / m ** .5); o.connect(e).connect(out); o.start(s); o.stop(s + l); }
   } catch { /* no sound here */ }
 }
 const TUNE = [[220, 261.6, 329.6], [174.6, 220, 261.6], [196, 246.9, 293.7], [164.8, 220, 261.6], [130.8, 196, 329.6]];
@@ -75,7 +75,7 @@ export function start(host = {}) {
   const acts = (...k) => { const had = $('acts').contains(document.activeElement) && document.activeElement.textContent; $('acts').replaceChildren(...k); if (had) (k.find(b => b.textContent === had) ?? k.find(b => b.className === 'go') ?? k.at(-1))?.focus({ preventScroll: true }); need = true; host.resized?.(); };
   // aria-disabled, because a button that is really disabled drops the keyboard focus that acts() passes on
   const busy = (b, on = true) => b.setAttribute('aria-disabled', on);
-  $('mute').onclick = () => { quiet = !quiet; icon($('mute'), quiet ? 'off' : 'on'); $('mute').setAttribute('aria-label', quiet ? 'Turn sound on' : 'Turn sound off'); }; icon($('mute'), 'on');
+  $('mute').onclick = () => { quiet = !quiet; out?.gain.setTargetAtTime(quiet ? 0 : 1, ac.currentTime, .01); icon($('mute'), quiet ? 'off' : 'on'); $('mute').setAttribute('aria-label', quiet ? 'Turn sound on' : 'Turn sound off'); }; icon($('mute'), 'on');
   $('full').onclick = () => host.toggleFull?.();
   const label = t => cv.setAttribute('aria-label', t);
 
@@ -185,7 +185,7 @@ export function start(host = {}) {
     if (now < 1) { spareSheet.width = cv.width; spareSheet.height = cv.height; const u = spareSheet.getContext('2d'); u.setTransform(r, 0, 0, r, 0, 0); paintOn(u); hills(was); paintOn(ctx); g.globalAlpha = 1 - now; g.drawImage(spareSheet, 0, 0, W, C); g.globalAlpha = 1; }
     view(); g.globalAlpha = now; weather(W, H, T, sky, calm, hour()); if (now < 1) { g.globalAlpha = 1 - now; weather(W, H, T, was, calm, hour()); } g.restore();
     bank(W, C, H, sky); if (now < 1) { g.globalAlpha = 1 - now; bank(W, C, H, was); g.globalAlpha = 1; } vignette(W, C);
-    if (mode === 'cemetery') { g.fillStyle = sky === 'noon' || sky === 'snow' ? '#2b1436' : '#ffe9d2'; g.textAlign = 'left'; g.font = '600 27px "Grenze Gotisch", Grenze, Georgia, serif'; g.fillText(D.title, 16, 34, W - 80); }
+    if (mode === 'cemetery') { g.fillStyle = sky === 'noon' || sky === 'snow' ? '#2b1436' : '#ffe9d2'; g.textAlign = 'left'; const { lines: [title] } = wrap(D.title, W - 16 - 110 / S, 27, 1, 16, BIG); g.fillText(title, 16, 34); } // left of the corner buttons, in the font that wrap ends on
   }
   /** What gets saved: a card of its own, 1080 by 1350, with the finished stone and the last words, whatever the screen shows. It is the same card however early it is asked for. */
   function card() {
@@ -232,7 +232,6 @@ export function start(host = {}) {
   const spot = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / S, (e.clientY - r.top) / S]; };
   cv.addEventListener('pointerdown', e => {
     if (step === 'lower' || step === 'fill') settle(); const [x, y] = spot(e); held = [x, y, drop]; try { cv.setPointerCapture(e.pointerId); } catch { /* fine without */ }
-    if (mode === 'cemetery') { const h = plots().filter(p => Math.abs(p.x - x) < 28 && y < p.y + 6 && y > p.y - 88 * p.s).pop(); if (h) visit(h.i); }
   });
   $('stage').addEventListener('keydown', e => {
     const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!by || mode !== 'cemetery' || D.graves.length < 2 || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); visit(pick + by);
@@ -242,18 +241,21 @@ export function start(host = {}) {
     if (step === 'lower' && !auto) { drop = clamp(held[2] + (y - held[1]) / 100, 0, 1); need = true; if (drop >= 1) return landed(); }
     if (step === 'fill' && !auto && Math.abs(x - gx()) < 130 && Math.abs(y - base()) < 120) { const m = Math.hypot(x - held[0], y - held[1]); held = [x, y, 0]; throwIn(m); }
   });
+  // only a tap visits a grave or plants a flower: a finger that scrolls the chat ends in a pointercancel, or has moved
   cv.addEventListener('pointerup', e => {
-    const h = held; held = null; if (!h || mode !== 'funeral' || step !== 'flowers') return; const [x, y] = spot(e); if (Math.hypot(x - h[0], y - h[1]) > 14) return;
-    plant(x / W, clamp(y - base() + 10, 12, 76));
+    const h = held; held = null; if (!h) return; const [x, y] = spot(e); if (Math.hypot(x - h[0], y - h[1]) > 14) return;
+    if (mode === 'cemetery') { const p = plots().filter(p => Math.abs(p.x - x) < 28 && y < p.y + 6 && y > p.y - 88 * p.s).pop(); if (p) visit(p.i); }
+    if (mode === 'funeral' && step === 'flowers') plant(x / W, clamp(y - base() + 10, 12, 76));
   });
   cv.addEventListener('pointercancel', () => { held = null; });
   const landed = () => { if (step !== 'lower') return; held = null; auto = false; soil = 0; clods = []; at.land = clock; puff(8, gx(), base() + 14, HX); note(82, 0, .3, .5); buzz(); go('fill'); };
   const throwIn = m => { need = true; soil = Math.min(1, soil + m / 700); for (let i = 0; i < Math.min(5, m / 3) && !calm && clods.length < 90; i++) clods.push({ x: gx() + (Math.random() - .5) * 90, y: base() - 70 - Math.random() * 40, v: 0, r: 2 + Math.random() * 3.5, k: i & 1 }); if (Math.random() < .25) note(70 + Math.random() * 30, 0, .12, .14); if (soil >= 1) filled(); };
   const filled = () => { if (step !== 'fill') return; auto = false; held = null; stone = 0; at.soil = clock; chord(3); go('flowers'); };
   $('file').onchange = () => {
-    const f = $('file').files?.[0]; if (!f) return; const u = URL.createObjectURL(f), i = new Image();
-    i.onload = () => { const c = el('canvas', { width: 360, height: 360 }), m = Math.min(i.naturalWidth, i.naturalHeight); c.getContext('2d').drawImage(i, (i.naturalWidth - m) / 2, (i.naturalHeight - m) / 2, m, m, 0, 0, 360, 360); D.photo = c; URL.revokeObjectURL(u); if (step === 'arrive') say(D.name, 'The photo stays in this window.', true); need = true; };
-    i.onerror = () => { URL.revokeObjectURL(u); if (step === 'arrive') say(D.name, 'That picture wouldn’t open. Try a JPEG or PNG.', true); }; i.src = u; $('file').value = '';
+    // read as a data: address, because the content policy in the MCP Apps spec blocks pictures from blob: ones
+    const f = $('file').files?.[0]; if (!f) return; const r = new FileReader(), i = new Image();
+    i.onload = () => { const c = el('canvas', { width: 360, height: 360 }), m = Math.min(i.naturalWidth, i.naturalHeight); c.getContext('2d').drawImage(i, (i.naturalWidth - m) / 2, (i.naturalHeight - m) / 2, m, m, 0, 0, 360, 360); D.photo = c; if (step === 'arrive') say(D.name, 'The photo stays in this window.', true); need = true; };
+    r.onerror = i.onerror = () => { if (step === 'arrive') say(D.name, 'That picture wouldn’t open. Try a JPEG or PNG.', true); }; r.onload = () => { i.src = r.result; }; r.readAsDataURL(f); $('file').value = '';
   };
 
   let last = 0;

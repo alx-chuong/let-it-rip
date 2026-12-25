@@ -3,7 +3,7 @@
 Status: built, except the part marked postponed
 Code: `apps/goodbye/view/` (`index.html`, `preview.html`, `scene.js`, `art.js`), `apps/goodbye/test/view.test.mjs`. Not touched: `apps/goodbye/app.js`, `apps/goodbye/funeral.js`, `kit/`, `src/`.
 
-Before this design the funeral was a nice picture with plain text and buttons under it: steps cut hard from one to the next, the light never changed, and the epitaph was not on the stone. This design turns it into one card that plays like a short film: the words sit on the picture, each step flows into the next, the sky moves through the ceremony, the stone carries the epitaph, and the saved picture is a designed card. A scene that builds itself while Claude is still writing is designed too, but postponed (decision 15). It changes nothing about what Claude sends and adds nothing the toy can do outside its own window.
+Before this design the funeral was a nice picture with plain text and buttons under it: steps cut hard from one to the next, the light never changed, and the epitaph was not on the stone. This design turns it into one card that plays like a short film: the words sit on the picture, each step flows into the next, the sky moves through the ceremony, the stone carries the epitaph, and the saved picture is a designed card. A scene that builds itself while Claude is still writing is designed too, but postponed (decision 15). It changes nothing about what Claude sends and adds nothing the toy can do outside its own window. "Today" below means the toy as it was before this design, at commit `7b30489`.
 
 ## Assumptions
 
@@ -151,7 +151,7 @@ Partial input is only stored when it arrives; painting happens at most once per 
 
 ## Rules and limits (built)
 
-- Built view size: at most 360 KB (313 KB today). Past it, the build's test fails.
+- Built view size: at most 360 KB (313 KB before this design, 326 KB as built). Past it, the build's test fails.
 - Things in motion at once: 90 clods (today's), 24 dust puffs, 40 + 4 flowers. Past a limit, new ones are not made.
 - Narrowest supported card: 280 px. Narrower may clip.
 - `funeral.js` is the one home of the input limits; `clean` (postponed) repeats all of them. The ones the layout in this design relies on: eulogy line 180 characters, 6 lines; epitaph 90; name and title 48; dates 14; 40 shapes; 4 mourners; 24 graves. One item past a list limit is dropped; one character past a text limit is cut.
@@ -169,7 +169,7 @@ Unchanged. The saved view state stays `{ v: 1, step: 'done', flowers: [{ x, y, k
 - Postponed: `clean(args)` is exported from `scene.js`. It returns a new object and never throws.
 - Postponed: `main.js`, two changes: `ontoolinput` calls `scene.preparing(p.arguments, true)`; and each call held back until the view is connected is run on its own, so one that fails cannot stop the ones behind it.
 - Postponed: `preview.js` gains a fifth sample button, "Being written", which replays the repo sample through `preparing` as growing snapshots over 4 s and then shows it.
-- `art.js` gains: `light(kind, day)` (the blended colours), a `day` argument on `hill`, `bank(W, H, top, kind)`, `stone(v, x, y, opts)` (the big stone), and `wrap(text, width, px, maxLines, minPx, face)` returning `{ lines, px, cut }`, which the captions, the box and the big stone use and tests can call. `face` is the weight and family to measure in, such as `'600 Grenze Gotisch'`; left out, it is `'600 Grenze'`. A last argument, `whole`, is for the captions: a browser does not break a word such as `node_modules` at its join, so their lines are counted without that break.
+- `art.js` gains: `light(kind, day, still)` (the blended colours; `still` is for a cemetery, which keeps the sky it has today), a `day` argument on `hill` and `weather`, `bank(W, H, top, kind)`, `stone(v, x, y, opts)` (the big stone), and `wrap(text, width, px, maxLines, minPx, face)` returning `{ lines, px, cut }`, which the captions, the box, the big stone and the title of a cemetery use and tests can call. `face` is the weight and family to measure in, such as `'600 Grenze Gotisch'`; left out, it is `'600 Grenze'`. A last argument, `whole`, is for the captions: a browser does not break a word such as `node_modules` at its join, so their lines are counted without that break.
 
 ## Failure handling (built)
 
@@ -236,3 +236,4 @@ None open. Both were settled by the test run of 2026-12-24 in Claude Desktop (`g
 - Change 3, 2026-12-24: a cemetery keeps today's sun, moon and stars (Light), because the table's first values contradicted decision 14. Found in slice 3. Approved by the user on 2026-12-24.
 - Change 4, 2026-12-24: live drawing is postponed (decision 15) and both open questions are answered, after the test run in Claude Desktop. The parts it touched are marked postponed; the review set is 43 new screens and there are 9 new tests. Approved by the user on 2026-12-24.
 - Change 5, 2026-12-24: built, and the review screens approved by the user. No decision changed. Written down from building it: `wrap` has a last argument for the captions (Interfaces).
+- Change 6, 2026-12-24: no decision changed. Written down from the code: `light` has a last argument for a cemetery, `weather` takes `day`, and the title of a cemetery uses `wrap` (Interfaces); the size as built (Rules and limits); what "today" means (introduction).
