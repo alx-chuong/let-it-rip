@@ -185,7 +185,7 @@ export function start(host = {}) {
     if (now < 1) { spareSheet.width = cv.width; spareSheet.height = cv.height; const u = spareSheet.getContext('2d'); u.setTransform(r, 0, 0, r, 0, 0); paintOn(u); hills(was); paintOn(ctx); g.globalAlpha = 1 - now; g.drawImage(spareSheet, 0, 0, W, C); g.globalAlpha = 1; }
     view(); g.globalAlpha = now; weather(W, H, T, sky, calm, hour()); if (now < 1) { g.globalAlpha = 1 - now; weather(W, H, T, was, calm, hour()); } g.restore();
     bank(W, C, H, sky); if (now < 1) { g.globalAlpha = 1 - now; bank(W, C, H, was); g.globalAlpha = 1; } vignette(W, C);
-    if (mode === 'cemetery') { g.fillStyle = sky === 'noon' || sky === 'snow' ? '#2b1436' : '#ffe9d2'; g.textAlign = 'left'; g.font = '600 27px "Grenze Gotisch", Grenze, Georgia, serif'; g.fillText(D.title, 16, 34, W - 80); }
+    if (mode === 'cemetery') { g.fillStyle = sky === 'noon' || sky === 'snow' ? '#2b1436' : '#ffe9d2'; g.textAlign = 'left'; const { lines: [title] } = wrap(D.title, W - 16 - 110 / S, 27, 1, 16, BIG); g.fillText(title, 16, 34); } // left of the corner buttons, in the font that wrap ends on
   }
   /** What gets saved: a card of its own, 1080 by 1350, with the finished stone and the last words, whatever the screen shows. It is the same card however early it is asked for. */
   function card() {
