@@ -1,9 +1,9 @@
 # A proper goodbye: the staged ceremony
 
-Status: designed
+Status: built, except the part marked postponed
 Code: `apps/goodbye/view/` (`index.html`, `preview.html`, `scene.js`, `art.js`), `apps/goodbye/test/view.test.mjs`. Not touched: `apps/goodbye/app.js`, `apps/goodbye/funeral.js`, `kit/`, `src/`.
 
-Today the funeral is a nice picture with plain text and buttons under it: steps cut hard from one to the next, the light never changes, and the epitaph is not on the stone. This design turns it into one card that plays like a short film: the words sit on the picture, each step flows into the next, the sky moves through the ceremony, the stone carries the epitaph, and the saved picture is a designed card. A scene that builds itself while Claude is still writing is designed too, but postponed (decision 15). It changes nothing about what Claude sends and adds nothing the toy can do outside its own window.
+Before this design the funeral was a nice picture with plain text and buttons under it: steps cut hard from one to the next, the light never changed, and the epitaph was not on the stone. This design turns it into one card that plays like a short film: the words sit on the picture, each step flows into the next, the sky moves through the ceremony, the stone carries the epitaph, and the saved picture is a designed card. A scene that builds itself while Claude is still writing is designed too, but postponed (decision 15). It changes nothing about what Claude sends and adds nothing the toy can do outside its own window.
 
 ## Assumptions
 
@@ -169,7 +169,7 @@ Unchanged. The saved view state stays `{ v: 1, step: 'done', flowers: [{ x, y, k
 - Postponed: `clean(args)` is exported from `scene.js`. It returns a new object and never throws.
 - Postponed: `main.js`, two changes: `ontoolinput` calls `scene.preparing(p.arguments, true)`; and each call held back until the view is connected is run on its own, so one that fails cannot stop the ones behind it.
 - Postponed: `preview.js` gains a fifth sample button, "Being written", which replays the repo sample through `preparing` as growing snapshots over 4 s and then shows it.
-- `art.js` gains: `light(kind, day)` (the blended colours), a `day` argument on `hill`, `bank(W, H, top, kind)`, `stone(v, x, y, opts)` (the big stone), and `wrap(text, width, px, maxLines, minPx, face)` returning `{ lines, px, cut }`, which the captions, the box and the big stone use and tests can call. `face` is the weight and family to measure in, such as `'600 Grenze Gotisch'`; left out, it is `'600 Grenze'`.
+- `art.js` gains: `light(kind, day)` (the blended colours), a `day` argument on `hill`, `bank(W, H, top, kind)`, `stone(v, x, y, opts)` (the big stone), and `wrap(text, width, px, maxLines, minPx, face)` returning `{ lines, px, cut }`, which the captions, the box and the big stone use and tests can call. `face` is the weight and family to measure in, such as `'600 Grenze Gotisch'`; left out, it is `'600 Grenze'`. A last argument, `whole`, is for the captions: a browser does not break a word such as `node_modules` at its join, so their lines are counted without that break.
 
 ## Failure handling (built)
 
@@ -183,7 +183,7 @@ Unchanged. The saved view state stays `{ v: 1, step: 'done', flowers: [{ x, y, k
 | Fonts arrive late | The band is measured again once, when fonts are ready | Card height may change once |
 | A saved state from before this change | Opens at the big stone | Flower positions kept |
 
-## Tests (designed)
+## Tests (built)
 
 The gate is two parts, both needed for the first version.
 
@@ -235,3 +235,4 @@ None open. Both were settled by the test run of 2026-12-24 in Claude Desktop (`g
 - Change 2, 2026-12-24: four fixes found while slicing: `wrap` takes a font (Interfaces); `day` is 0 in a cemetery and while waiting (Light, decision 14); cemetery stones may move closer when the chat limits the height (While Claude is writing); two changes in `main.js`, not one (Code line). Approved by the user on 2026-12-24.
 - Change 3, 2026-12-24: a cemetery keeps today's sun, moon and stars (Light), because the table's first values contradicted decision 14. Found in slice 3. Approved by the user on 2026-12-24.
 - Change 4, 2026-12-24: live drawing is postponed (decision 15) and both open questions are answered, after the test run in Claude Desktop. The parts it touched are marked postponed; the review set is 43 new screens and there are 9 new tests. Approved by the user on 2026-12-24.
+- Change 5, 2026-12-24: built, and the review screens approved by the user. No decision changed. Written down from building it: `wrap` has a last argument for the captions (Interfaces).

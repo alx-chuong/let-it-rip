@@ -1,6 +1,6 @@
 # A proper goodbye: the staged ceremony slices
 
-Source: `docs/design/goodbye-view.md` (approved, up to change 4, 2026-12-24). A task that says `Goal: slice <id>` is one of these.
+Source: `docs/design/goodbye-view.md` (approved, and built up to change 5, 2026-12-24). A task that says `Goal: slice <id>` is one of these.
 Out of scope: a live run in Claude as a release gate (decision 4), chat messages from the scene (decision 3), background sound (decision 10), any change to the tools, their input or the saved state (decision 11), live drawing while Claude writes (decision 15). Slice 1 does run in Claude, but as an experiment, not a gate.
 
 ## How to work a slice
@@ -21,9 +21,9 @@ Out of scope: a live run in Claude as a release gate (decision 4), chat messages
 | 3 | The staged ceremony and the moving light | 2 | | 1 | Done (28a3eba) |
 | 4 | The big stone and the memorial card | 3 | | 1 | Done (7bfc5f5) |
 | 5 | The scene draws itself while Claude writes | 1, 3 | | | postponed (decision 15) |
-| 6 | Cemetery stones and the review set | 4 | | | to do |
+| 6 | Cemetery stones and the review set | 4 | | | Done (6b7a25a) |
 
-Slice 5 is postponed: do not build it. Slice 6 follows slice 4 directly.
+Slice 5 is postponed: do not build it. Everything else is done.
 
 ## Design findings
 
