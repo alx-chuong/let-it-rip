@@ -115,7 +115,7 @@ At the end the stone is 150 x 200 scene units, standing at the grave. From the t
 
 ## While Claude is writing (postponed)
 
-Not in the first version: Claude Desktop sends nothing while Claude writes, so nobody there would see it (decision 15). Until it is built, the wait looks and behaves as it does today. The design is kept as approved, for when a chat app sends partial input.
+Not in the first version: Claude Desktop sends nothing while Claude writes, so nobody there would see it (decision 15). Until it is built, the wait looks and behaves as it does today. The design is kept for when a chat app sends partial input.
 
 `preparing(args, complete)` is called with whatever part of the input has arrived; `complete` is true when it is the whole input (`main.js` passes it from `ontoolinput`). Each call carries a full snapshot, and the scene shows the latest one.
 
@@ -186,8 +186,6 @@ Unchanged. The saved view state stays `{ v: 1, step: 'done', flowers: [{ x, y, k
 
 ## Tests (built)
 
-The gate is two parts, both needed for the first version.
-
 **Automated: every existing case in `view.test.mjs` still passes, plus 9 new ones.** Tests 6, 7 and 8 belong to live drawing and are postponed with it; the numbers are kept. One existing case is rewritten: "an early save shows the whole stone" compares an early saved card with a late saved card, since the card is no longer a copy of the screen.
 
 1. `#say` and `#acts` are inside `#stage`.
@@ -203,42 +201,28 @@ The gate is two parts, both needed for the first version.
 11. The built view is at most 360 KB.
 12. With reduced motion, screenshots 50 ms after "Lower the box" and "Raise the stone" equal those 2 s later.
 
-**Review by the user: 43 new screens next to 40 old ones.** Test screenshots hold only the canvas, so review screens are taken from `dist/goodbye-preview.html` in a real browser at 375 and 760 px wide: 3 funeral samples x 6 steps and the cemetery at 7 and 24 graves (40 screens, also taken from commit `7b30489` as the "before" set). The other 3 are the memorial cards: the files the test run saves, written to `dist/shots/card-<sample>.png`. The user approves them or names what to change.
-
 ## Decisions
 
-1. **The first version includes all four parts: staged ceremony, words in the scene, engraved keepsake, live drawing.** Chosen by the user. Rejected: shipping live drawing later, although how the chat streams input is not yet observed. Approved by the user 2026-12-24. Live drawing was later postponed by decision 15.
-2. **Keep the flat storybook look and deepen it with light, shadow, depth and motion.** Lowest risk; all 14 ready-made drawings and Claude's own drawings keep working. Rejected: a paper-diorama restyle; leaving the art alone. Approved by the user 2026-12-24.
-3. **Show only: the scene never sends a chat message.** Keeps the promise that the toy only shows a scene. Rejected: labelled buttons that post in the person's name. Approved by the user 2026-12-24.
-4. **Done means tests pass and the user approves the screens.** Rejected: also requiring a live run in Claude; tests alone. Approved by the user 2026-12-24.
-5. **The caption is real page text over the picture, not painted on the canvas.** Screen readers, wrapping and text scaling keep working. Rejected: painting the words, which is simpler to save but silent to assistive tools. Assumed first (the current view already promises this with `aria-live`); approved by the user 2026-12-24.
-6. **Caption and buttons both sit on a painted dark bank at the bottom of the card.** One card with colours it controls in any theme, and the sky stays clear. Rejected: buttons under the card on the chat's background (colours cannot be controlled there); the caption in the sky (collides with the sun, the cemetery title and the corner buttons). Assumed first (the question put to the user said "one button below", which fits either reading); approved by the user 2026-12-24.
-7. **The sky shows progress; there is no step counter or dots.** Assumed first (a counter makes a ceremony feel like a form); approved by the user 2026-12-24.
-8. **The saved picture is a separate 1080 x 1350 card.** The screen's size depends on the device and its words are not on the canvas. Rejected: saving the canvas as it is. Assumed first (follows from decisions 1 and 5); approved by the user 2026-12-24.
-9. **While input streams, the last item of a growing list is not painted.** It may be half written. Rejected: painting it and repainting as it changes, which flickers. Assumed first (a safety rule for untrusted, incomplete input); approved by the user 2026-12-24.
-10. **No looping or background sound.** A loop is intrusive in a chat. Rejected: rain and wind ambience. Assumed first (the cautious default; easy to add later); approved by the user 2026-12-24.
-11. **No change to the tools, their wording, the input shape or the saved state.** Claude's side and old chats keep working. Rejected: new input fields such as a colour theme. Assumed first (nothing in this design needs one); approved by the user 2026-12-24.
-12. **A press finishes the running animation and then acts; it is never dropped.** Rejected: locking buttons during transitions. Assumed first (the tests already press faster than any animation); approved by the user 2026-12-24.
-13. **Partial input is cleaned by a hand-written `clean` in the view, which repeats the limits of `funeral.js` and repairs instead of rejecting.** Partial input never passed the schema, and one bad value could otherwise stop the picture for good. Rejected: running the zod schema in the view, which would add the whole library to a 313 KB page and rejects incomplete input outright. Assumed first (a safety rule; test 8 holds the two copies of the limits together); approved by the user 2026-12-24.
-14. **A cemetery's sky does not move: its `day` stays 0.** A cemetery has no steps to show progress through, and it keeps the sky it has today. Rejected: a later time of day for a sadder mood, which would change every existing cemetery's look. Approved by the user 2026-12-24.
-15. **Live drawing is postponed; the first version has the other three parts.** Claude Desktop sent no partial input in either test run and gave the scene everything at once, 0.1 s after it started, so the code would never be seen there. Decisions 9 and 13 stay approved and apply when it is built. Rejected: building all of it for other chat apps, none of which was tried; building only the pulsing light, which would show for 0.1 s. Approved by the user 2026-12-24.
+1. **The first version includes all four parts: staged ceremony, words in the scene, engraved keepsake, live drawing.** Rejected: shipping live drawing later, although how the chat streams input is not yet observed. Live drawing was later postponed by decision 15.
+2. **Keep the flat storybook look and deepen it with light, shadow, depth and motion.** Lowest risk; all 14 ready-made drawings and Claude's own drawings keep working. Rejected: a paper-diorama restyle; leaving the art alone.
+3. **Show only: the scene never sends a chat message.** Keeps the promise that the toy only shows a scene. Rejected: labelled buttons that post in the person's name.
+4. **Done means the tests pass and a person has looked at the screens.** Rejected: tests alone.
+5. **The caption is real page text over the picture, not painted on the canvas.** Screen readers, wrapping and text scaling keep working. Rejected: painting the words, which is simpler to save but silent to assistive tools. Reason: the current view already promises this with `aria-live`.
+6. **Caption and buttons both sit on a painted dark bank at the bottom of the card.** One card with colours it controls in any theme, and the sky stays clear. Rejected: buttons under the card on the chat's background (colours cannot be controlled there); the caption in the sky (collides with the sun, the cemetery title and the corner buttons).
+7. **The sky shows progress; there is no step counter or dots.** Reason: a counter makes a ceremony feel like a form.
+8. **The saved picture is a separate 1080 x 1350 card.** The screen's size depends on the device and its words are not on the canvas. Rejected: saving the canvas as it is. Reason: follows from decisions 1 and 5.
+9. **While input streams, the last item of a growing list is not painted.** It may be half written. Rejected: painting it and repainting as it changes, which flickers. Reason: a safety rule for untrusted, incomplete input.
+10. **No looping or background sound.** A loop is intrusive in a chat. Rejected: rain and wind ambience. Reason: the cautious default; easy to add later.
+11. **No change to the tools, their wording, the input shape or the saved state.** Claude's side and old chats keep working. Rejected: new input fields such as a colour theme. Reason: nothing in this design needs one.
+12. **A press finishes the running animation and then acts; it is never dropped.** Rejected: locking buttons during transitions. Reason: the tests already press faster than any animation.
+13. **Partial input is cleaned by a hand-written `clean` in the view, which repeats the limits of `funeral.js` and repairs instead of rejecting.** Partial input never passed the schema, and one bad value could otherwise stop the picture for good. Rejected: running the zod schema in the view, which would add the whole library to a 313 KB page and rejects incomplete input outright. Reason: a safety rule; test 8 holds the two copies of the limits together.
+14. **A cemetery's sky does not move: its `day` stays 0.** A cemetery has no steps to show progress through, and it keeps the sky it has today. Rejected: a later time of day for a sadder mood, which would change every existing cemetery's look.
+15. **Live drawing is postponed; the first version has the other three parts.** Claude Desktop sent no partial input in either test run and gave the scene everything at once, 0.1 s after it started, so the code would never be seen there. Decisions 9 and 13 apply when it is built. Rejected: building all of it for other chat apps, none of which was tried; building only the pulsing light, which would show for 0.1 s.
+16. **The font is Almendra, in two weights, added from bytes in the page's script.** Chosen from nine sets shown in the real scenes. The content policy in the MCP Apps spec blocks fonts from `data:` addresses, which is how Grenze was loaded, so a strict chat app showed Georgia. Rejected: keeping Grenze Gotisch and Grenze; Fraunces, which was recommended; Cinzel, whose capitals spoil names such as `Novel_draft_FINAL`.
 
-16. **The font is Almendra, in two weights, added from bytes in the page's script.** Chosen by the user from nine sets shown in the real scenes. The content policy in the MCP Apps spec blocks fonts from `data:` addresses, which is how Grenze was loaded, so a strict chat app showed Georgia. Rejected: keeping Grenze Gotisch and Grenze; Fraunces, which was recommended; Cinzel, whose capitals spoil names such as `Novel_draft_FINAL`. Approved by the user 2026-12-24.
+## What a test in Claude Desktop showed
 
-## Open questions
-
-None open. Both were settled by the test run of 2026-12-24 in Claude Desktop on Windows, one funeral and one cemetery:
+On Windows, 2026-12-24, with one funeral and one cemetery:
 
 - **Does the chat app send partial input for nested lists as they grow, and how often?** Claude Desktop sends none. Other chat apps were not tried; one that does send it is the reason to take up "While Claude is writing" again.
 - **Does the chat's file saving accept the card?** Yes. A 1080 x 1350 picture of about 596 KB was saved whole, and a cancelled save was reported as not saved.
-
-## Changes
-
-- Change 1, 2026-12-24: initial design, approved by the user on 2026-12-24, with decisions 5 to 13 confirmed.
-- Change 2, 2026-12-24: four fixes found while slicing: `wrap` takes a font (Interfaces); `day` is 0 in a cemetery and while waiting (Light, decision 14); cemetery stones may move closer when the chat limits the height (While Claude is writing); two changes in `main.js`, not one (Code line). Approved by the user on 2026-12-24.
-- Change 3, 2026-12-24: a cemetery keeps today's sun, moon and stars (Light), because the table's first values contradicted decision 14. Found in slice 3. Approved by the user on 2026-12-24.
-- Change 4, 2026-12-24: live drawing is postponed (decision 15) and both open questions are answered, after the test run in Claude Desktop. The parts it touched are marked postponed; the review set is 43 new screens and there are 9 new tests. Approved by the user on 2026-12-24.
-- Change 5, 2026-12-24: built, and the review screens approved by the user. No decision changed. Written down from building it: `wrap` has a last argument for the captions (Interfaces).
-- Change 6, 2026-12-24: no decision changed. Written down from the code: `light` has a last argument for a cemetery, `weather` takes `day`, and the title of a cemetery uses `wrap` (Interfaces); the size as built (Rules and limits); what "today" means (introduction).
-- Change 7, 2026-12-24: the font is Almendra instead of Grenze Gotisch and Grenze (decision 16), and it loads under the strictest content policy. Approved by the user on 2026-12-24.
-- Change 8, 2026-12-24: apps that can't show scenes get the funeral in words (Failure handling). Found by trying Codex and Claude Code in a terminal: both were told that the funeral was on screen, so the person never saw the eulogy. No decision changed.
