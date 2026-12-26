@@ -1,4 +1,4 @@
-# Let it RIP
+# Let It RIP
 
 **Hold a funeral for anything, right in your AI chat. Your agent writes the eulogy, you bring the shovel.**
 

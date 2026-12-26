@@ -8,12 +8,12 @@ import { readFileSync } from 'node:fs';
 import worker from '../dist/hosted/worker.js';
 
 assert.equal(years({ born: '2018' }), 'born 2018'); assert.equal(years({ born: '2018', status: 'dying' }), '2018 – any day now');
-{ assert.match(readFileSync('dist/bundle/LICENSE', 'utf8'), /Apache License/); const l = readFileSync('dist/bundle/FONT-LICENSE', 'utf8'); assert.match(l, /Reserved Font Name 'Almendra'/); assert.match(l, /SIL Open Font License/);
+{ assert.equal(JSON.parse(readFileSync('dist/bundle/manifest.json', 'utf8')).display_name, 'Let It RIP'); assert.match(readFileSync('dist/bundle/LICENSE', 'utf8'), /Apache License/); const l = readFileSync('dist/bundle/FONT-LICENSE', 'utf8'); assert.match(l, /Reserved Font Name 'Almendra'/); assert.match(l, /SIL Open Font License/);
   const t = readFileSync('dist/bundle/THIRD-PARTY-LICENSES', 'utf8'); for (const n of ['zod', '@modelcontextprotocol/server', '@modelcontextprotocol/ext-apps']) assert.ok(t.includes(`${n} `), `no licence for ${n}`); }
 
 const UI = { extensions: { 'io.modelcontextprotocol/ui': { mimeTypes: ['text/html;profile=mcp-app'] } } };
 async function check(label, transport) {
-  const c = new Client({ name: 'test', version: '1' }, { capabilities: UI }); await c.connect(transport); assert.equal(c.getServerVersion().title, 'Let it RIP');
+  const c = new Client({ name: 'test', version: '1' }, { capabilities: UI }); await c.connect(transport); assert.equal(c.getServerVersion().title, 'Let It RIP');
   const { tools } = await c.listTools(); assert.deepEqual(tools.map(t => t.name).sort(), ['hold_funeral', 'open_cemetery']);
   const uri = tools[0]._meta.ui.resourceUri; assert.match(uri, /^ui:\/\//); assert.ok(tools.every(t => t.annotations.readOnlyHint));
   const { contents } = await c.readResource({ uri }); assert.equal(contents[0].mimeType, 'text/html;profile=mcp-app'); assert.match(contents[0].text, /^<!DOCTYPE html>/); assert.doesNotMatch(contents[0].text, /(src|href)="https?:/); assert.match(contents[0].text, /new FontFace/); assert.doesNotMatch(contents[0].text, /@font-face|url\(["']?data:/); // the content policy of the spec blocks fonts from data: addresses
