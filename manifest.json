@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "let-it-rip",
   "display_name": "Let it RIP",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Hold a funeral for anything, right in your AI chat. Your agent writes the eulogy, you bring the shovel.",
   "long_description": "Bury an old sock, a dead side project, a tired meme or a meeting that should have been an email. Your agent writes the eulogy and draws the departed. You lower the box, fill in the grave, leave flowers and keep the memorial card. For bigger losses, open a whole cemetery. The one exception is real people. The burial is only for show: nothing real is ever deleted or changed.",
   "author": {
