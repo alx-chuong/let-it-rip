@@ -1,13 +1,21 @@
 {
   "manifest_version": "0.3",
-  "name": "chat-toys",
-  "display_name": "Chat toys",
+  "name": "let-it-rip",
+  "display_name": "Let it RIP",
   "version": "0.1.0",
-  "description": "Small toys that open inside the chat. The first one holds funerals for things that are finished, or ought to be.",
-  "long_description": "A proper goodbye: ask Claude to bury an old sock, a dead side project or a tired meme. Claude writes the eulogy and draws the departed, and you lower the box, fill in the grave and leave flowers. It only shows a scene: it never deletes or changes anything, and it keeps nothing.",
+  "description": "Hold a funeral for anything, right in your AI chat. Your agent writes the eulogy, you bring the shovel.",
+  "long_description": "Bury an old sock, a dead side project, a tired meme or a meeting that should have been an email. Your agent writes the eulogy and draws the departed. You lower the box, fill in the grave, leave flowers and keep the memorial card. For bigger losses, open a whole cemetery. The one exception is real people. The burial is only for show: nothing real is ever deleted or changed.",
   "author": {
     "name": "Alex Chuong"
   },
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/alx-chuong/let-it-rip.git"
+  },
+  "homepage": "https://github.com/alx-chuong/let-it-rip",
+  "documentation": "https://github.com/alx-chuong/let-it-rip#readme",
+  "support": "https://github.com/alx-chuong/let-it-rip/issues",
   "icon": "icon.png",
   "server": {
     "type": "node",

@@ -13,14 +13,15 @@ export const licences = async () => (await Promise.all([...packages].sort().map(
 
 export async function inlineView({ html, entry, fonts = [], minify = true }) {
   const js = note(await build({ metafile: true, entryPoints: [entry], bundle: true, minify, format: 'iife', target: 'es2022', write: false, legalComments: 'none' }));
-  const faces = await Promise.all(fonts.map(async f => `@font-face{font-family:"${f.family}";font-weight:${f.weight};font-display:swap;src:url(data:font/woff2;base64,${(await readFile(f.file)).toString('base64')}) format("woff2")}`));
+  // added from bytes and not with @font-face, because the content policy in the MCP Apps spec blocks fonts from data: addresses
+  const faces = JSON.stringify(await Promise.all(fonts.map(async f => [f.family, { weight: String(f.weight) }, (await readFile(f.file)).toString('base64')])));
+  const load = `<script>if(self.FontFace)for(const[n,o,d]of ${faces})document.fonts.add(new FontFace(n,Uint8Array.from(atob(d),c=>c.charCodeAt(0)),o))</script>`;
   // function replacements, because "$&" in minified code would otherwise be read as a pattern
   return (await readFile(html, 'utf8'))
-    .replace('/*FONTS*/', () => faces.join('\n'))
-    .replace('<!--SCRIPT-->', () => `<script>${js.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')}</script>`);
+    .replace('<!--SCRIPT-->', () => `${load}<script>${js.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')}</script>`);
 }
 
 export const bundleServer = async ({ entry, outfile, views, platform = 'node' }) =>
   note(await build({ metafile: true, entryPoints: [entry], outfile, bundle: true, format: 'esm', platform, target: platform === 'node' ? 'node20' : 'es2022', define: { VIEWS: JSON.stringify(views) }, legalComments: 'eof',
     conditions: platform === 'node' ? undefined : ['workerd', 'worker', 'browser'],
-    banner: platform === 'node' ? { js: "import{createRequire as __cr}from'node:module';const require=__cr(import.meta.url);" } : undefined }));
+    banner: platform === 'node' ? { js: "#!/usr/bin/env node\nimport{createRequire as __cr}from'node:module';const require=__cr(import.meta.url);" } : undefined }));

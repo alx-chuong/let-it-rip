@@ -5,9 +5,11 @@ import { AppBridge } from '@modelcontextprotocol/ext-apps/app-bridge';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 export const wait = ms => new Promise(r => setTimeout(r, ms));
+// The real letters, so that words are measured the same on every computer. This canvas keeps one weight per name, so it gets the bold, which is the wider one: every word here is bold.
+if (!nc.GlobalFonts.registerFromPath('node_modules/@fontsource/almendra/files/almendra-latin-700-normal.woff2', 'Almendra')) throw Error('the test canvas cannot read Almendra');
 export const loadImage = nc.loadImage, createCanvas = nc.createCanvas;
 
-export async function server() { const c = new Client({ name: 'host', version: '1' }); await c.connect(new StdioClientTransport({ command: 'node', args: ['dist/bundle/server.js'] })); return c; }
+export async function server(capabilities = { extensions: { 'io.modelcontextprotocol/ui': { mimeTypes: ['text/html;profile=mcp-app'] } } }) { const c = new Client({ name: 'host', version: '1' }, { capabilities }); await c.connect(new StdioClientTransport({ command: 'node', args: ['dist/bundle/server.js'] })); return c; }
 
 export async function page(html, { w = 390, stageH, reduced = false, context = {}, caps = {} } = {}) {
   const errors = [], vc = new VirtualConsole(); vc.on('jsdomError', e => errors.push(e.detail?.stack || e.message)); vc.on('error', (...a) => errors.push(a.join(' ')));

@@ -1,4 +1,4 @@
-// What a funeral is: the shapes Claude may send, and a plain text version for apps that can't show the scene.
+// What a funeral is: the shapes the AI may send, and a plain text version for apps that can't show the scene.
 import { z } from 'zod';
 import { years } from './years.js';
 
@@ -53,9 +53,13 @@ export const Cemetery = z.object({
   sky: z.enum(SKIES).optional(),
 });
 
-export const funeralText = f => [
-  `The funeral for ${f.name} is on screen, and the person taps through it. Don't repeat the eulogy unless they can't see it. Nothing real was deleted or changed.`,
+// An app that shows scenes should say so when it connects. Some that can't show them are terminals, where "it is on screen" would leave the person with nothing.
+const UNSEEN = 'This app has not said that it can show the scene. Unless you know that the person sees it, never say that it is on screen, above, or something to tap.';
+export const funeralText = (f, scene) => [
+  scene ? `The funeral for ${f.name} is on screen, and the person taps through it. Don't repeat the eulogy unless they can't see it. Nothing real was deleted or changed.`
+    : `${UNSEEN} Hold the funeral for ${f.name} in your reply instead: the name, every line of the eulogy word for word, each on its own line, and then what is on the stone. Nothing real was deleted or changed.`,
   '', `${f.name}${years(f) ? ` (${years(f)})` : ''}`, ...f.eulogy, `On the stone: ${f.epitaph}`].join('\n');
-export const cemeteryText = c => [
-  `${c.title} is on screen with ${c.graves.length} ${c.graves.length === 1 ? 'grave' : 'graves'}. Don't list them again unless the person can't see it.`,
+export const cemeteryText = (c, scene) => [
+  scene ? `${c.title} is on screen with ${c.graves.length} ${c.graves.length === 1 ? 'grave' : 'graves'}. Don't list them again unless the person can't see it.`
+    : `${UNSEEN} Show ${c.title} in your reply instead: every grave below, with its dates and its words.`,
   '', ...c.graves.map(g => `${g.name}${years(g) ? ` (${years(g)})` : ''}: ${g.epitaph}`)].join('\n');

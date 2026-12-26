@@ -1,20 +1,21 @@
 {
-  "name": "chat-toys",
+  "name": "let-it-rip",
   "version": "0.1.0",
   "private": true,
+  "license": "Apache-2.0",
+  "repository": "github:alx-chuong/let-it-rip",
   "type": "module",
-  "description": "Small toys that open inside a Claude chat, in one MCP connector.",
+  "description": "Hold a funeral for anything, right in your AI chat. Your agent writes the eulogy, you bring the shovel. An MCP App.",
   "engines": {
     "node": ">=20"
   },
   "scripts": {
     "build": "node build.mjs",
     "pack": "node build.mjs --pack",
-    "test": "node build.mjs && node test/server.test.mjs && node apps/goodbye/test/view.test.mjs"
+    "test": "node build.mjs && node --disallow-code-generation-from-strings test/server.test.mjs && node apps/goodbye/test/view.test.mjs"
   },
   "dependencies": {
-    "@fontsource/grenze": "^5.3.1",
-    "@fontsource/grenze-gotisch": "^5.3.1",
+    "@fontsource/almendra": "^5.3.1",
     "@modelcontextprotocol/core": "^2.6.0",
     "@modelcontextprotocol/ext-apps": "^2.2.0",
     "@modelcontextprotocol/server": "^2.6.0",
@@ -25,6 +26,7 @@
     "@modelcontextprotocol/client": "^2.6.0",
     "@napi-rs/canvas": "^1.2.1",
     "esbuild": "^0.28.2",
-    "jsdom": "^31.3.0"
+    "jsdom": "^31.3.0",
+    "wrangler": "^4.177.0"
   }
 }
