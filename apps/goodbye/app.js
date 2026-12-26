@@ -20,7 +20,8 @@ export const goodbye = {
 Use it when someone wants to say goodbye to, let go of, bury or mourn an object, file, codebase, project, app, habit, trend or meme, or jokes that one should die.
 
 - Write everything yourself from what you know. Don't interview the person first: ask at most one question, and only if you don't know what is being buried.
-- From a photo: look at it and draw the thing yourself in "drawing", keeping its real colours, wear and marks. The photo can't be sent here, but the person can add it inside the scene.
+- Draw the thing yourself in "drawing". Use "look" instead only when that ready-made drawing is the very thing, such as "mug" for a plain mug, and no colour or marking of its own matters. Never settle for the nearest look: polka dot boxers are not a sock or a kettle, so draw boxers with dots. For something with no shape, such as a habit or a trend, draw an object that stands for it.
+- From a photo: always draw it, keeping its real colours, wear and marks. The photo can't be sent here, but the person can add it inside the scene.
 - For a file, repo or codebase you can read: look first, then use real facts, such as its first and last commit, its strangest file or its best commit message. Never invent facts, dates or numbers.
 - Match their mood. Tender for something they loved, dry and deadpan for a joke. Tease the thing, not the people who made or used it.
 - For things, not people. Don't hold one for a real person, living or dead. If someone is grieving a person, or sounds low themselves, talk with them instead.

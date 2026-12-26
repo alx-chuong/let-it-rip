@@ -29,7 +29,7 @@ const shape = z.object({
 const drawing = z.object({
   shapes: z.array(shape).min(1).max(40).describe('Painted in order, back to front. Give each one its position, its size and a fill or stroke'),
   face: z.object({ x: at, y: at, light: z.boolean().optional().describe('true for pale ink, when the spot behind it is dark') }).optional().describe('Centre of its sad little face, which is about 30 wide and 25 high. Leave out for just below the middle. Keep that spot plain'),
-}).describe('Your own flat drawing of it, in a square 100 wide and 100 high. It stands on y=100 and x=50 is the middle. Big simple shapes in 3 to 6 colours, no background, one darker shade down the right side');
+}).describe('Your own flat drawing of it. Send this unless a look is that very thing. It goes in a square 100 wide and 100 high, stands on y=100, and x=50 is the middle. Big simple shapes in 3 to 6 colours, no background, one darker shade down the right side. Show a pattern with a few big marks, such as 8 polka dots rather than 30');
 
 const dated = {
   name: text(48, 'What it was called, as people would say it'),
@@ -37,8 +37,9 @@ const dated = {
   died: z.string().trim().max(14).optional().describe('Year or short date it ended. Leave out if it has not ended yet'),
   epitaph: text(90, 'One line for the headstone'),
   status: z.enum(STATUS).optional().describe('gone (default), leaving for something being given away or moving on, dying, or should_go for something still running that ought to stop'),
-  look: z.enum(LOOKS).optional().describe('A ready-made drawing, when one fits well. Ignored if you send your own'),
+  // drawing comes first: an AI tends to fill in fields in this order, and should think of drawing before it sees the list of looks
   drawing: drawing.optional(),
+  look: z.enum(LOOKS).optional().describe('A ready-made drawing in fixed colours, only when the thing is exactly this. For a near match, leave it out and send drawing. Ignored if you send a drawing'),
 };
 
 export const Funeral = z.object({
@@ -49,7 +50,7 @@ export const Funeral = z.object({
 });
 export const Cemetery = z.object({
   title: text(48, 'Name of the cemetery'),
-  graves: z.array(z.object(dated)).min(1).max(24).describe('Oldest first. Prefer look over drawing when there are more than 8'),
+  graves: z.array(z.object(dated)).min(1).max(24).describe('Oldest first. When there are more than 8, keep each drawing to a few shapes'),
   sky: z.enum(SKIES).optional(),
 });
 
