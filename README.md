@@ -4,7 +4,9 @@
 
 <img src="docs/images/demo.png" alt="A headstone at dusk for IBM Bob, 2025 to any day now, Down for maintenance. Four mourners in small black hats stand around it: a phone, a robot, a page labelled COBOL and a laptop. Bob, a small robot in a blue hard hat, leans out from behind the stone and says: I’m still here.">
 
-IBM Bob is alive and well. He belongs to IBM, which had no part in this.
+https://github.com/user-attachments/assets/7d4cd68b-9666-4ac6-887a-eeaf5d33208d
+
+The film is 42 seconds long and starts muted, so turn the sound on. The scene and sounds are the real app. The chat window is a stand-in, the wait is cut, and the words and drawing were polished, so yours will be different. IBM Bob is alive and well. He belongs to IBM, which had no part in this.
 
 Old shoes. A dead side project. The meeting that should have been an email. Your agent says a few words and draws the departed, then you lower the box, fill in the grave, leave flowers and get a headstone, with a memorial card to keep. For bigger losses, it opens a whole cemetery.
 
@@ -116,4 +118,4 @@ To repeat that, run `npx wrangler dev`, then in a second terminal `node test/ser
 
 ## License
 
-[Apache-2.0](LICENSE). Font: Almendra, SIL Open Font License. The IBM Bob name and character in the picture belong to IBM and are not covered by this license.
+[Apache-2.0](LICENSE). Font: Almendra, SIL Open Font License. The IBM Bob name and character in the picture and film belong to IBM and are not covered by this license.
