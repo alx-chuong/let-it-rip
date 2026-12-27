@@ -6,6 +6,7 @@ import { RUNNERS, REPO, CEMETERY } from '../apps/goodbye/samples.js';
 import { years } from '../apps/goodbye/years.js';
 import { readFileSync } from 'node:fs';
 import worker from '../dist/hosted/worker.js';
+import { legacy } from './legacy.mjs';
 
 assert.equal(years({ born: '2018' }), 'born 2018'); assert.equal(years({ born: '2018', status: 'dying' }), '2018 – any day now');
 { assert.equal(JSON.parse(readFileSync('dist/bundle/manifest.json', 'utf8')).display_name, 'Let It RIP'); assert.match(readFileSync('dist/bundle/LICENSE', 'utf8'), /Apache License/); const l = readFileSync('dist/bundle/FONT-LICENSE', 'utf8'); assert.match(l, /Reserved Font Name 'Almendra'/); assert.match(l, /SIL Open Font License/);
@@ -49,5 +50,14 @@ if (where) { await check(where, /^https?:/.test(where) ? new StreamableHTTPClien
 await check('local process', new StdioClientTransport({ command: 'node', args: ['dist/bundle/server.js'] }));
 await words('local process', () => new StdioClientTransport({ command: 'node', args: ['dist/bundle/server.js'] }));
 await check('hosted entry', new StreamableHTTPClientTransport(new URL('https://goodbye.example/mcp'), { fetch: (u, o) => worker.fetch(new Request(u, o)) }));
+for (const [name, input] of [['hold_funeral', RUNNERS], ['open_cemetery', CEMETERY]]) {
+  const r = await legacy('tools/call', { name, arguments: input });
+  const text = r.content[0].text;
+  assert.doesNotMatch(text, /is on screen, and|is on screen with/);
+  assert.match(text, /in your reply instead/);
+  for (const line of input.eulogy ?? input.graves.map(g => g.epitaph)) assert.ok(text.includes(line));
+  assert.deepEqual(r.structuredContent, { scene: input === RUNNERS ? 'funeral' : 'cemetery', ...input });
+}
+console.log('ok   legacy hosted calls keep both the text fallback and the view');
 assert.equal((await worker.fetch(new Request('https://goodbye.example/'))).status, 200); assert.equal((await worker.fetch(new Request('https://goodbye.example/x'))).status, 404);
 process.exit(0);

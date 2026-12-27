@@ -25,6 +25,10 @@ jobs:
           node-version: 24
       - run: npm ci
       - run: npm test
+      - if: runner.os == 'Linux'
+        run: |
+          npx playwright-core install --with-deps --only-shell chromium
+          npm run test:browser
       - run: npm run pack
       - run: npm install -g ./dist/let-it-rip.tgz
       - run: node test/server.test.mjs let-it-rip

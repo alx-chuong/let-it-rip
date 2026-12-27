@@ -21,7 +21,7 @@ The whole toy is one rounded card (`#stage`, radius 14 px). Nothing is drawn on 
 - The canvas `#c` fills the card. The bottom of the card is the **bank**: a dark foreground slope with a wavy, grassy top edge, painted on the canvas.
 - `#band` is an HTML block laid over the bank. It holds the caption `#say` (still `aria-live="polite"`) and the buttons `#acts`, in that order. Taps on the band do not reach the picture.
 - The **scene** (hill, grave, mourners) is the part of the card above the bank. Today's scaling rule in `size()` applies to the scene's height, not the card's. A **scene unit** is one unit of that scaled space (`W` and `H` in `scene.js`). Nothing a person must tap or watch is ever under the band.
-- Inline funeral: card height = scene height + band height. Scene height = 0.82 x card width, kept between 290 and 400 px. If the chat gives a maximum height, the scene shrinks first, down to 220 px; below that the card is taller than the maximum, as today.
+- Inline funeral: card height = scene height + band height. Scene height = 0.82 x card width, kept between 290 and 400 px. In a constrained frame, subtract the safe-area padding and shrink the scene to a minimum of 160 px. If the card still exceeds the available height, the view scrolls vertically.
 - Inline cemetery: scene height stays today's rule, `(240 + (rows - 1) x 66) x scale`, plus the band.
 - Full screen: the card fills the window, the band is measured the same way, the scene takes the rest (at least 160 px).
 - Band height = caption block + 62 px for the buttons. The caption block is the height of the **tallest** caption this funeral will show at the current width, at least 78 px. Counted: the name with its years, every eulogy line, the epitaph with its small line, and every fixed prompt with its small line. It is measured again only when the width changes, so the card does not change height from one line to the next.
@@ -110,7 +110,7 @@ At the end the stone is 150 x 200 scene units, standing at the grave. From the t
 
 - Sky and hills at `day` 1; the big stone 520 px wide in the middle; up to 4 mourners beside it; the person's flowers and the mourners' flowers.
 - On the bank: the last eulogy line (Almendra 400, 40 px, up to 5 lines), and under it "A proper goodbye · " plus today's date in the person's locale (Almendra 700, 24 px, 70% strength).
-- A photo the person added appears in the oval, as it does in today's saved picture. The speech bubble is left out, as today.
+- The oval uses the photo displayed when the card is saved. Once another photo is selected, a late success or error from the earlier selection is ignored. Switching scenes also invalidates pending loads. The speech bubble is left out.
 - The file name rule and the "Saved" / "Not saved" button text stay as today.
 
 ## While Claude is writing (postponed)
@@ -144,6 +144,7 @@ Partial input is only stored when it arrives; painting happens at most once per 
 
 ## Cemetery (built)
 
+- Short frames show as many complete rows as fit below the title. Previous, Next and the arrow keys turn the page when the selection crosses its edge. All graves remain in their original order.
 - Same card layout: the chosen grave's epitaph and name in the caption, "Previous" and "Next" in the band.
 - Stones come in 3 shapes (round top as today, pointed, square with shoulders), each leaning up to 3 degrees and up to 8% taller or shorter. Shape, lean and height are fixed by the grave's position in the list, so they never change between visits.
 - The chosen stone has a soft lantern glow, lifts 3 px (today's) and is 1.08 size, replacing today's yellow disc.
@@ -180,11 +181,14 @@ Unchanged. The saved view state stays `{ v: 1, step: 'done', flowers: [{ x, y, k
 | The call fails or is cancelled while waiting | Today's messages. Postponed: anything drawn while waiting is cleared; later partial input is ignored | Asking again opens a new card |
 | The card cannot be made or the chat refuses the file | "Not saved", button usable again | Safe to press again. If the chat reports success but the person closed its save dialog, the button says "Saved"; that case cannot be told apart |
 | The app can't show scenes, such as a terminal | The AI holds the funeral in its reply: every line of the eulogy, then the stone | The result says so, and leaves out the data for the scene. If the app shows the scene after all, it plays from what the AI asked for |
+| The hosted server has no display information for this request | The agent is asked to give the words unless it knows the scene is visible | The result includes both the complete text and the scene data |
 | No sound or no vibration on the device | Silent | None |
 | Fonts arrive late | The band is measured again once, when fonts are ready | Card height may change once |
 | A saved state from before this change | Opens at the big stone | Flower positions kept |
 
 ## Tests (built)
+
+`npm run test:browser` runs the built view in Chromium with a simulated chat host and the local HTTP worker. It checks scrolling at 320 × 300 with safe-area padding, all 24 touch targets at 500 × 300, the exported portrait after two photos load in reverse order, and text fallback for both tools over legacy HTTP.
 
 **Automated: every existing case in `view.test.mjs` still passes, plus 9 new ones.** Tests 6, 7 and 8 belong to live drawing and are postponed with it; the numbers are kept. One existing case is rewritten: "an early save shows the whole stone" compares an early saved card with a late saved card, since the card is no longer a copy of the screen.
 

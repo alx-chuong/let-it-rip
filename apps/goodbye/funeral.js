@@ -55,7 +55,7 @@ export const Cemetery = z.object({
 });
 
 // An app that shows scenes should say so when it connects. Some that can't show them are terminals, where "it is on screen" would leave the person with nothing.
-const UNSEEN = 'This app has not said that it can show the scene. Unless you know that the person sees it, never say that it is on screen, above, or something to tap.';
+const UNSEEN = 'If you know the person can see the scene, do not repeat it. Otherwise, do not claim it is on screen. Give the following in words:';
 export const funeralText = (f, scene) => [
   scene ? `The funeral for ${f.name} is on screen, and the person taps through it. Don't repeat the eulogy unless they can't see it. Nothing real was deleted or changed.`
     : `${UNSEEN} Hold the funeral for ${f.name} in your reply instead: the name, every line of the eulogy word for word, each on its own line, and then what is on the stone. Nothing real was deleted or changed.`,

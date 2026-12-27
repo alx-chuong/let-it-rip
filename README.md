@@ -61,6 +61,8 @@ ChatGPT and claude.ai only take servers with a web address. There is no public o
 
 ## Good to know
 
+- In a short chat window, scroll inside the card to reach the buttons. If the whole cemetery won't fit, **Previous** and **Next** take you through every row. The left and right arrow keys also work while a button on the card has focus.
+- To replace a photo, choose **Use a photo** again before you begin. Wait for the new picture to appear before saving your memorial card.
 - The scene has been tried in Claude Desktop on Windows and in the [MCP Inspector](https://github.com/modelcontextprotocol/inspector). The words have been tried in Codex and Claude Code. On a Mac it passes the automatic tests, but nobody has tried it by hand yet.
 - It does not update itself. To update, install the latest file again, the same way as the first time.
 - To remove it, open Settings, Extensions in Claude Desktop. In other apps, take it out of the app's MCP servers and run `npm uninstall -g let-it-rip`.
@@ -68,10 +70,10 @@ ChatGPT and claude.ai only take servers with a web address. There is no public o
 
 ## Privacy
 
-It runs on your own computer. It has no account, no analytics and no server of ours, and it makes no network requests.
+The desktop extension and command-line server run on your computer. The scene makes no network requests. There is no account, analytics or server of ours. If you connect to a hosted copy, that server receives the tool inputs, including the words and drawing.
 
 - What you ask for and what your agent writes are part of your chat, like anything else you type there.
-- A photo you add inside the scene stays in that window. It is not sent to your agent.
+- A photo you add inside the scene stays in that window unless you save the picture. The saved PNG includes the photo. Your agent never receives the photo itself.
 - When you finish a funeral, your agent is told how many flowers you left and whether you added a photo.
 - The chat app may remember a finished funeral, so that it looks the same when you come back to the chat.
 
@@ -85,7 +87,9 @@ Needs Node 22.22.2 or newer in the 22 line, 24.15 or newer in the 24 line, or 26
 
 ```
 npm install
-npm test          # builds, then runs everything
+npm test          # builds, then runs server and simulated-page tests
+npx playwright-core install --only-shell chromium  # once for browser tests
+npm run test:browser  # uses the latest build in dist/
 npm run pack      # makes dist/let-it-rip.mcpb and dist/let-it-rip.tgz
 ```
 
@@ -104,11 +108,13 @@ To look at the scene without a chat, open `dist/goodbye-preview.html` in a brows
 
 To add a toy, make `apps/<name>/` with an `app.js` and a `view/`, add it to `src/toys.js`, and add its view to `VIEWS` in `build.mjs`. A toy that needs to remember things between calls needs its own storage: the hosted entry keeps nothing.
 
-To release, raise the version in `package.json`, run `npm test` and `npm run pack`, and attach `dist/let-it-rip.mcpb` and `dist/let-it-rip.tgz` to a GitHub release. The install links above always point to the latest one.
+To release, update the version in `package.json`, `package-lock.json` and `manifest.json`. Run `npm test`, `npm run test:browser` and `npm run pack` in that order. Attach `dist/let-it-rip.mcpb` and `dist/let-it-rip.tgz` to the GitHub release for the tested commit. The install links above always point to the latest release.
 
 ### Host it
 
 `dist/hosted/worker.js` is the same server for the web, at `/mcp`. `wrangler.jsonc` holds the settings for Cloudflare Workers. It has been tested in Cloudflare's own runtime on one computer, never deployed.
+
+Some older clients describe their display support only when they connect. The hosted server forgets that information between requests. In that case it returns both the scene and the full text, asking the agent to read the words if the scene isn't visible.
 
 To repeat that, run `npx wrangler dev`, then in a second terminal `node test/server.test.mjs http://localhost:8787/mcp`. The same check works on the real address once there is one.
 

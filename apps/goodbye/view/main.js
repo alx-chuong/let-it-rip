@@ -1,8 +1,9 @@
 // Connects the scene to the chat app that shows it (Claude, or any other that speaks MCP Apps).
 import { App, applyDocumentTheme, applyHostStyleVariables } from '@modelcontextprotocol/ext-apps';
 import { start } from './scene.js';
+import { version } from '../../../package.json';
 
-const app = new App({ name: 'let-it-rip-goodbye', version: '0.1.1' }, { availableDisplayModes: ['inline', 'fullscreen'] });
+const app = new App({ name: 'let-it-rip-goodbye', version }, { availableDisplayModes: ['inline', 'fullscreen'] });
 let shown = false, scene, asked;
 const can = () => app.getHostCapabilities() ?? {};
 const quietly = p => p.catch(() => {});
@@ -12,7 +13,16 @@ const host = {
   finished: ({ flowers, photo }) => { if (can().updateModelContext) quietly(app.updateModelContext({ content: [{ type: 'text', text: `The person finished the funeral and left ${flowers} ${flowers === 1 ? 'flower' : 'flowers'}${photo ? ', with a photo they added themselves' : ''}.` }] })); },
   remember: s => { const v = can().viewState; if (v && !v.readOnly) quietly(app.setViewState(s)); },
 };
-const around = () => { const c = app.getHostContext() ?? {}; if (c.theme) applyDocumentTheme(c.theme); if (c.styles?.variables) applyHostStyleVariables(c.styles.variables); const s = c.safeAreaInsets, full = c.displayMode === 'fullscreen'; if (s) document.getElementById('app').style.padding = `${s.top}px ${s.right}px ${s.bottom}px ${s.left}px`; scene.layout({ full, canFull: !!c.availableDisplayModes?.includes('fullscreen'), maxHeight: full ? 0 : c.containerDimensions?.maxHeight ?? c.containerDimensions?.height }); };
+const around = () => {
+  const c = app.getHostContext() ?? {};
+  if (c.theme) applyDocumentTheme(c.theme);
+  if (c.styles?.variables) applyHostStyleVariables(c.styles.variables);
+  const s = c.safeAreaInsets, full = c.displayMode === 'fullscreen';
+  document.getElementById('app').style.padding = s ? `${s.top}px ${s.right}px ${s.bottom}px ${s.left}px` : '';
+  const height = c.containerDimensions?.maxHeight ?? c.containerDimensions?.height;
+  scene.layout({ full, canFull: !!c.availableDisplayModes?.includes('fullscreen'),
+    maxHeight: full || height == null ? undefined : Math.max(0, height - (s ? s.top + s.bottom : 0)) });
+};
 const show = v => { if (shown || !v) return; if (Array.isArray(v.graves) && v.title) { shown = true; scene.cemetery(v); } else if (v.name && Array.isArray(v.eulogy)) { shown = true; scene.funeral(v, app.getHostContext()?.viewState); } };
 
 // Results can arrive before connect() resolves, so hold them until the scene knows what the host can do.

@@ -1,0 +1,160 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright-core';
+import { legacy, postLegacy } from './legacy.mjs';
+import worker from '../dist/hosted/worker.js';
+import { RUNNERS, CEMETERY } from '../apps/goodbye/samples.js';
+
+const { tools } = await legacy('tools/list');
+const { contents } = await legacy('resources/read', { uri: tools[0]._meta.ui.resourceUri });
+const browser = await chromium.launch();
+console.log('Chromium', browser.version());
+const errors = [];
+try {
+  const page = await browser.newPage({ reducedMotion: 'reduce', hasTouch: true });
+  page.setDefaultTimeout(5000);
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.route('**/*', route => route.abort());
+  await page.route('https://goodbye.example/', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><body></body>' }));
+  await page.route('https://goodbye.example/mcp', async route => {
+    const req = route.request();
+    const response = await worker.fetch(new Request(req.url(), { method: req.method(), headers: req.headers(), body: req.postData() }));
+    await route.fulfill({ status: response.status, contentType: response.headers.get('content-type'), body: await response.text() });
+  });
+
+  // Real bundled view in a fixed iframe. Only the host handshake and save dialog are simulated.
+  async function open(input, width, height, full = false) {
+    const name = input.graves ? 'open_cemetery' : 'hold_funeral';
+    await page.goto('https://goodbye.example/');
+    const result = await page.evaluate(postLegacy, { method: 'tools/call', params: { name, arguments: input } });
+    assert.match(result.content[0].text, /in your reply instead/);
+    for (const line of input.eulogy ?? input.graves.map(g => g.epitaph)) assert.ok(result.content[0].text.includes(line));
+    console.log('ok   legacy HTTP text and view data for', name);
+    await page.setViewportSize({ width, height });
+    await page.evaluate(({ html, result, full, width, height }) => {
+      document.body.style.margin = '0';
+      const frame = document.createElement('iframe');
+      frame.style.cssText = 'border:0; display:block; width:100vw; height:100vh';
+      const send = msg => frame.contentWindow.postMessage({ jsonrpc: '2.0', ...msg }, '*');
+      window.onmessage = ({ data: m }) => {
+        if (m.method === 'ui/initialize') send({ id: m.id, result: {
+          protocolVersion: m.params.protocolVersion, hostInfo: { name: 'test', version: '1' },
+          hostCapabilities: { downloadFile: {} },
+          hostContext: { displayMode: full ? 'fullscreen' : 'inline', availableDisplayModes: ['inline', 'fullscreen'],
+            containerDimensions: { width, height }, safeAreaInsets: { top: full ? 0 : 8, bottom: full ? 0 : 12, left: 0, right: 0 } },
+        } });
+        if (m.method === 'ui/notifications/initialized') send({ method: 'ui/notifications/tool-result', params: result });
+        if (m.method === 'ui/download-file') {
+          window.png = m.params.contents[0].resource.blob;
+          send({ id: m.id, result: {} });
+        }
+      };
+      frame.srcdoc = html;
+      document.body.append(frame);
+    }, { html: contents[0].text, result, full, width, height });
+    const ui = page.frameLocator('iframe');
+    await ui.locator('#acts button').first().waitFor();
+    await ui.locator('#c').evaluate(async () => { await document.fonts.ready; });
+    return ui;
+  }
+
+  const ui = await open(RUNNERS, 320, 300);
+  const button = label => ui.getByRole('button', { name: label, exact: true });
+  // Scroll by touch/wheel before clicking. Playwright auto-scroll alone can reveal overflow:hidden controls.
+  await page.mouse.move(155, 220);
+  await page.mouse.wheel(0, 500);
+  await page.waitForFunction(() => document.querySelector('iframe').contentDocument.querySelector('#acts').getBoundingClientRect().bottom <= 300);
+  assert.ok((await button('Begin').boundingBox()).y > 0);
+  console.log('ok   320x300 inline actions reachable with safe-area insets');
+
+  // Hold the first decoded image until the second one is visible.
+  const file = ui.locator('#file');
+  await file.evaluate(() => {
+    const Original = window.Image;
+    window.Image = function () {
+      window.Image = Original;
+      const image = new Original();
+      image.addEventListener('load', e => {
+        e.stopImmediatePropagation();
+        window.releasePhoto = () => image.onload();
+      }, { once: true });
+      return image;
+    };
+  });
+  async function photo(color) {
+    const base64 = await page.evaluate(color => {
+      const c = document.createElement('canvas'), ctx = c.getContext('2d');
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, c.width, c.height);
+      return c.toDataURL().split(',')[1];
+    }, color);
+    await file.setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from(base64, 'base64') });
+  }
+  await photo('#ff00ff');
+  await page.waitForFunction(() => !!document.querySelector('iframe').contentWindow.releasePhoto);
+  await photo('#00ff00');
+  await ui.getByText('The photo stays in this window.').waitFor();
+  await file.evaluate(() => window.releasePhoto());
+  for (const label of ['Begin', 'Go on', 'Go on', 'Go on', 'Close the lid', 'Lower the box', 'Fill it in', 'Raise the stone', 'Save the picture']) await button(label).tap();
+  await button('Saved').waitFor();
+  const counts = await page.evaluate(async () => {
+    const image = new Image();
+    image.src = 'data:image/png;base64,' + window.png;
+    await image.decode();
+    const c = document.createElement('canvas');
+    c.width = image.width; c.height = image.height;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(image, 0, 0);
+    const data = ctx.getImageData(0, 0, c.width, c.height).data;
+    let green = 0, pink = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      if (!data[i] && data[i + 1] === 255 && !data[i + 2]) green++;
+      if (data[i] === 255 && !data[i + 1] && data[i + 2] === 255) pink++;
+    }
+    return { green, pink };
+  });
+  assert.ok(counts.green > 1000 && counts.pink === 0, JSON.stringify(counts));
+  console.log('ok   latest photo in exported PNG', counts);
+
+  const graves = Array.from({ length: 24 }, (_, i) => ({ name: 'Stone ' + i, epitaph: 'Here lies ' + i, look: 'sock' }));
+  const yard = await open({ ...CEMETERY, graves }, 500, 300, true);
+  const selected = async i => assert.equal(await yard.locator('#say small').textContent(), graves[i].name);
+  // Locate the actual stone faces in this one-row viewport, then tap every one.
+  for (let i = 0; i < graves.length;) {
+    await selected(i);
+    const centers = await yard.locator('#c').evaluate(async canvas => {
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const { width } = canvas;
+      const data = canvas.getContext('2d').getImageData(0, 55, width, 95).data;
+      const xs = [];
+      for (let j = 0; j < data.length; j += 4) {
+        // The vignette darkens the two outer stones.
+        if (data[j] >= 175 && data[j] <= 207 && Math.abs(data[j] - data[j + 1] - 12) < 4 &&
+            Math.abs(data[j] - data[j + 2] - 2) < 5) xs[j / 4 % width] = true;
+      }
+      const centers = [];
+      for (let x = 0; x < width; x++) {
+        if (!xs[x]) continue;
+        const start = x;
+        while (xs[x]) x++;
+        if (x - start >= 20) centers.push((start + x) / 2);
+      }
+      return centers;
+    });
+    assert.ok(centers.length > 0 && centers.length <= graves.length - i, JSON.stringify(centers));
+    for (let k = centers.length - 1; k >= 0; k--) {
+      await page.touchscreen.tap(centers[k], 95);
+      await selected(i + k);
+    }
+    await page.touchscreen.tap(centers.at(-1), 95);
+    await yard.getByRole('button', { name: 'Next' }).tap();
+    i += centers.length;
+  }
+  await selected(0);
+  await yard.getByRole('button', { name: 'Previous' }).tap();
+  await selected(23);
+  console.log('ok   24 visible, tappable graves in 500x300 fullscreen, with wraparound');
+  assert.deepEqual(errors, []);
+} finally {
+  await browser.close();
+}

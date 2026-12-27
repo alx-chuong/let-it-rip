@@ -53,7 +53,7 @@ export function start(host = {}) {
   const turn = (to, now) => { if (now) day = { a: to, b: to, t: OVER }; else if (to !== day.b) day = { a: hour(), b: to, t: clock }; };
   // The big stone: its size, which only a scene too short for it brings down and the saved card sets itself (`grown`), and what is written on it
   let grown = 0, carved = null; const big = () => grown || Math.min(1, (base() - 6) / 200);
-  const base = () => mode === 'cemetery' ? H - 44 - (rows() - 1) * gap() : H - 86, gx = () => W / 2;
+  const base = () => mode === 'cemetery' ? H - 44 - (visibleRows() - 1) * 66 : H - 86, gx = () => W / 2;
 
   /* ---------- words and buttons ---------- */
   const say = (t, small, big) => { const s = $('say'); s.classList.toggle('big', !!big); s.replaceChildren(el('span', { textContent: t }), ...(small ? [el('small', { textContent: small })] : [])); if (s.offsetHeight > cap) layout(layout.last); };
@@ -111,10 +111,17 @@ export function start(host = {}) {
   const spare = () => { const y = x => 62 - 14 * (x / 56) ** 2, free = near => ARC.find(x => flowers.every(f => Math.hypot(f.x * W - gx() - x, f.y - y(x)) > near)), x = free(6) ?? free(3) ?? free(1.5) ?? free(.8) ?? 0; return [(gx() + x) / W, y(x)]; };
 
   /* ---------- painting ---------- */
-  const per = () => clamp(Math.floor((W - 30) / 72), 3, 8), rows = () => Math.ceil(D.graves.length / per()), gap = () => rows() > 1 ? clamp((H - 174) / (rows() - 1), 24, 66) : 66;
+  const per = () => clamp(Math.floor((W - 30) / 72), 3, 8), rows = () => Math.ceil(D.graves.length / per());
+  // Keep the title clear and page by complete rows as Previous/Next moves the selection.
+  const visibleRows = () => clamp(1 + Math.floor((H - 174) / 66), 1, rows());
   function plots() {
-    const n = D.graves.length, p = per(), out = [];
-    for (let i = 0; i < n; i++) { const r = Math.floor(i / p), k = Math.min(p, n - r * p), x = W / 2 + (i % p - (k - 1) / 2) * (W - 34) / p + (r & 1 && k === p ? 8 : 0); out.push({ v: D.graves[i], i, x, y: Math.max(hy(x) + 14, base() + 2) + r * gap(), s: .66 + r * .035 }); } return out;
+    const p = per(), count = visibleRows() * p, start = pick - pick % count, out = [];
+    for (let i = start; i < Math.min(start + count, D.graves.length); i++) {
+      const r = Math.floor((i - start) / p), k = Math.min(p, D.graves.length - start - r * p);
+      const x = W / 2 + (i % p - (k - 1) / 2) * (W - 34) / p + (r & 1 && k === p ? 8 : 0);
+      out.push({ v: D.graves[i], i, x, y: Math.max(hy(x) + 14, base() + 2) + r * 66, s: .66 + r * .035 });
+    }
+    return out;
   }
   let hy = () => 0;
   /** The mourners there is room for. `side` is -1 left of the grave and 1 right of it, `j` counts outwards. As the stone comes up they step aside, to at least 8 clear of it. */
@@ -201,7 +208,7 @@ export function start(host = {}) {
   function view() {
     const b = base(), x = gx();
     if (mode === 'cemetery') {
-      const all = plots(), mine = all[pick], first = pick - pick % per(); // the light falls on the rows behind, and stands behind its own row
+      const all = plots(), mine = all.find(p => p.i === pick), first = pick - pick % per(); // the light falls on the rows behind, and stands behind its own row
       for (const p of all) { const on = p === mine; if (p.i === first) lantern(mine.x, mine.y, mine.s); slab({ ...p.v, when: years(p.v) }, p.x, p.y - (on && !calm ? 3 : 0), p.s * (on ? 1.08 : 1), p.i); }
       return;
     }
@@ -251,11 +258,23 @@ export function start(host = {}) {
   const landed = () => { if (step !== 'lower') return; held = null; auto = false; soil = 0; clods = []; at.land = clock; puff(8, gx(), base() + 14, HX); note(82, 0, .3, .5); buzz(); go('fill'); };
   const throwIn = m => { need = true; soil = Math.min(1, soil + m / 700); for (let i = 0; i < Math.min(5, m / 3) && !calm && clods.length < 90; i++) clods.push({ x: gx() + (Math.random() - .5) * 90, y: base() - 70 - Math.random() * 40, v: 0, r: 2 + Math.random() * 3.5, k: i & 1 }); if (Math.random() < .25) note(70 + Math.random() * 30, 0, .12, .14); if (soil >= 1) filled(); };
   const filled = () => { if (step !== 'fill') return; auto = false; held = null; stone = 0; at.soil = clock; chord(3); go('flowers'); };
+  let latestPhoto;
   $('file').onchange = () => {
     // read as a data: address, because the content policy in the MCP Apps spec blocks pictures from blob: ones
     const f = $('file').files?.[0]; if (!f) return; const r = new FileReader(), i = new Image();
-    i.onload = () => { const c = el('canvas', { width: 360, height: 360 }), m = Math.min(i.naturalWidth, i.naturalHeight); c.getContext('2d').drawImage(i, (i.naturalWidth - m) / 2, (i.naturalHeight - m) / 2, m, m, 0, 0, 360, 360); D.photo = c; if (step === 'arrive') say(D.name, 'The photo stays in this window.', true); need = true; };
-    r.onerror = i.onerror = () => { if (step === 'arrive') say(D.name, 'That picture wouldn’t open. Try a JPEG or PNG.', true); }; r.onload = () => { i.src = r.result; }; r.readAsDataURL(f); $('file').value = '';
+    const target = D, current = () => target === D && latestPhoto === r;
+    latestPhoto = r;
+    i.onload = () => {
+      if (!current()) return;
+      const c = el('canvas', { width: 360, height: 360 }), m = Math.min(i.naturalWidth, i.naturalHeight);
+      c.getContext('2d').drawImage(i, (i.naturalWidth - m) / 2, (i.naturalHeight - m) / 2, m, m, 0, 0, 360, 360);
+      D.photo = c;
+      if (step === 'arrive') say(D.name, 'The photo stays in this window.', true);
+      need = true;
+    };
+    r.onerror = i.onerror = () => { if (current() && step === 'arrive') say(D.name, 'That picture wouldn’t open. Try a JPEG or PNG.', true); };
+    r.onload = () => { if (current()) i.src = r.result; };
+    r.readAsDataURL(f); $('file').value = '';
   };
 
   let last = 0;
@@ -277,13 +296,19 @@ export function start(host = {}) {
   }
   function size() {
     const w = $('stage').clientWidth, all = $('stage').clientHeight, h = Math.max(160, all - cap - ACTS), r = Math.min(2, self.devicePixelRatio || 1); if (!w || !all) return;
-    S = mode === 'cemetery' ? clamp(w / 400, .8, 1.25) : Math.max(.7, Math.min(w / 400, h / 300)); W = w / S; H = h / S; C = all / S; cv.width = Math.round(w * r); cv.height = Math.round(all * r); paint();
+    S = mode === 'cemetery' ? Math.min(clamp(w / 400, .8, 1.25), h / 174) : Math.max(.7, Math.min(w / 400, h / 300)); W = w / S; H = h / S; C = all / S; cv.width = Math.round(w * r); cv.height = Math.round(all * r); paint();
   }
   /** Inline the scene sets its own height from the width, and the card adds the words and buttons; in full screen the scene takes what they leave. */
   function layout(o = {}) {
     document.documentElement.classList.toggle('full', !!o.full); $('full').hidden = !o.canFull; icon($('full'), o.full ? 'small' : 'big'); $('full').setAttribute('aria-label', o.full ? 'Leave full screen' : 'Full screen');
     measure(); $('say').style.minHeight = `${cap}px`; cap = Math.max(cap, $('say').offsetHeight); const band = cap + ACTS; $('stage').style.minHeight = o.full ? `${160 + band}px` : '';
-    if (o.full) $('stage').style.height = ''; else { const w = $('app').clientWidth; let h = clamp(w * .82, 290, 400); if (mode === 'cemetery') { S = clamp(w / 400, .8, 1.25); W = w / S; h = (240 + (rows() - 1) * 66) * S; } if (o.maxHeight) h = clamp(h, 220, Math.max(220, o.maxHeight - band)); $('stage').style.height = Math.round(h + band) + 'px'; }
+    if (o.full) $('stage').style.height = ''; else {
+      const w = $('stage').clientWidth;
+      let h = clamp(w * .82, 290, 400);
+      if (mode === 'cemetery') { S = clamp(w / 400, .8, 1.25); W = w / S; h = (240 + (rows() - 1) * 66) * S; }
+      if (o.maxHeight != null) h = Math.min(h, Math.max(160, o.maxHeight - band));
+      $('stage').style.height = Math.round(h + band) + 'px';
+    }
     layout.last = o; size();
   }
   new ResizeObserver(() => layout(layout.last)).observe($('app'));
