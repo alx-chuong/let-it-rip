@@ -505,7 +505,7 @@ export function start(host = {}) {
       }
       const shapes = v.drawing?.shapes;
       if (Array.isArray(shapes) && shapes.length && shapes.length<=40 &&
-          shapes.every(q => q && typeof q==='object' && Object.keys(q).length<=16 &&
+          shapes.every(q => q && typeof q==='object' && Object.keys(q).length<=18 &&
             Object.values(q).every(m => typeof m==='string' ? m.length<=1200 : Number.isFinite(m))))
         D.drawing = { shapes, face: Number.isFinite(v.drawing.face?.x) && Number.isFinite(v.drawing.face?.y) ? v.drawing.face : undefined };
       partySteps = script(D);

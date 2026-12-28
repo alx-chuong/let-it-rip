@@ -2,12 +2,38 @@ import assert from 'node:assert/strict';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { server, page, wait, createCanvas, loadImage } from '../../../test/harness.mjs';
 import { RUNNERS, REPO, MEETING, CEMETERY } from '../samples.js';
-import { paintOn, wrap, engraving, cut } from '../view/art.js';
+import { thing, paintOn, wrap, engraving, cut } from '../view/art.js';
 import { lettering } from '../view/party.js';
 import { years } from '../years.js';
 mkdirSync('dist/shots', { recursive: true });
+{
+  const draw = shapes => {
+    const canvas = createCanvas(120, 120), ctx = canvas.getContext('2d');
+    paintOn(ctx); ctx.translate(60, 100);
+    thing({ drawing: { shapes } });
+    return canvas.toBuffer('image/png');
+  };
+  const dot = { kind: 'rect', x: 10, y: 20, w: 5, h: 5, fill: '#d8465e' };
+  const row = draw([{ ...dot, repeat: 4, dx: 25, dy: 0 }]);
+  assert.notDeepEqual(row, draw([dot]));
+  assert.deepEqual(row, draw([10, 35, 60, 85].map(x => ({ ...dot, x }))));
+  console.log('ok   repeated marks match explicit artwork');
+}
 const client = await server(), { tools } = await client.listTools();
 const html = (await client.readResource({ uri: tools.find(t => t.name === 'hold_funeral')._meta.ui.resourceUri })).contents[0].text;
+{
+  const compact = await server({ extensions: { 'io.modelcontextprotocol/ui': { mimeTypes: ['text/html;profile=mcp-app'] } }, experimental: { 'let-it-rip/compact-results': {} } });
+  const ui = await page(html), bridge = await ui.connect(compact);
+  const result = await compact.callTool({ name: 'hold_funeral', arguments: REPO });
+  assert.ok(!result.content[0].text.includes(REPO.epitaph));
+  await bridge.sendToolResult(result);
+  await wait(80);
+  assert.ok(ui.text().startsWith(REPO.name));
+  ui.press('Begin');
+  assert.equal(ui.text(), REPO.eulogy[0]);
+  await bridge.close(); ui.win.close(); await compact.close();
+  console.log('ok   compact result alone plays the personalized ceremony');
+}
 const pages = [];
 const frames = ui => new Promise(r => ui.win.requestAnimationFrame(() => ui.win.requestAnimationFrame(r)));
 /** Opens the view on a result. Its pictures are only taken once the page has painted. */

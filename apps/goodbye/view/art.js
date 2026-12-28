@@ -43,24 +43,34 @@ export function face(x, y, t, o = {}) {
 const nums = s => (String(s).match(/-?\d+(\.\d+)?/g) || []).map(Number);
 function own(d) {
   g.save(); g.scale(.86, .86); g.translate(-50, -100);
+  let remaining = 40;
   for (const s of d.shapes) {
-    try {
-      const { x = 0, y = 0, w = 10, h = 10 } = s; let path = null;
-      g.beginPath();
-      if (s.kind === 'rect') g.roundRect(x, y, w, h, Math.min(s.r || 0, w / 2, h / 2));
-      else if (s.kind === 'ellipse') g.ellipse(x, y, w / 2, h / 2, 0, 0, 7);
-      else if (s.kind === 'line') { g.moveTo(x, y); g.lineTo(s.x2 ?? x, s.y2 ?? y); }
-      else if (s.kind === 'polygon') { const n = nums(s.points); for (let i = 0; i + 1 < n.length; i += 2) g.lineTo(n[i], n[i + 1]); g.closePath(); }
-      else if (s.kind === 'path') path = new Path2D(s.d || '');
-      else if (s.kind === 'text') { g.font = `700 ${s.size || 14}px Almendra, Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = INK; if (s.fill) g.fillStyle = s.fill; g.fillText(s.text || '', x, y, 96); g.textBaseline = 'alphabetic'; continue; }
-      const none = c => !c || c === 'none' || c === 'transparent';
-      if (!none(s.fill) || (none(s.stroke) && s.kind !== 'line')) { g.fillStyle = '#b9a4c4'; if (!none(s.fill)) g.fillStyle = s.fill; if (s.kind !== 'line') path ? g.fill(path) : g.fill(); }
-      if (s.width !== 0 && (!none(s.stroke) || s.kind === 'line')) { g.strokeStyle = INK; g.strokeStyle = none(s.stroke) ? s.fill || INK : s.stroke; g.lineWidth = s.width ?? 3; g.lineCap = g.lineJoin = 'round'; path ? g.stroke(path) : g.stroke(); }
-    } catch { /* skip it */ }
+    const copies = Number.isInteger(s?.repeat) && s.repeat >= 2 && s.repeat <= 8 ? s.repeat : 1;
+    for (let i = 0; i < copies && remaining > 0; i++, remaining--) {
+      g.save();
+      try {
+        paintShape(s, i * (s.dx ?? 0), i * (s.dy ?? 0));
+      } catch { /* skip it */ } finally { g.restore(); }
+    }
+    if (!remaining) break;
   }
   g.restore();
   const f = d.face || { x: 50, y: 60 };
   return [(f.x - 50) * .86, (f.y - 100) * .86, f.light ? '#ffe9d2' : undefined];
+}
+function paintShape(s, dx, dy) {
+  const x = (s.x ?? 0) + dx, y = (s.y ?? 0) + dy;
+  const { w = 10, h = 10 } = s; let path = null;
+  g.beginPath();
+  if (s.kind === 'rect') g.roundRect(x, y, w, h, Math.min(s.r || 0, w / 2, h / 2));
+  else if (s.kind === 'ellipse') g.ellipse(x, y, w / 2, h / 2, 0, 0, 7);
+  else if (s.kind === 'line') { g.moveTo(x, y); g.lineTo((s.x2 ?? s.x ?? 0) + dx, (s.y2 ?? s.y ?? 0) + dy); }
+  else if (s.kind === 'polygon') { const n = nums(s.points); for (let i = 0; i + 1 < n.length; i += 2) g.lineTo(n[i] + dx, n[i + 1] + dy); g.closePath(); }
+  else if (s.kind === 'path') { g.translate(dx, dy); path = new Path2D(s.d || ''); }
+  else if (s.kind === 'text') { g.font = `700 ${s.size || 14}px Almendra, Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = INK; if (s.fill) g.fillStyle = s.fill; g.fillText(s.text || '', x, y, 96); return; }
+  const none = c => !c || c === 'none' || c === 'transparent';
+  if (!none(s.fill) || (none(s.stroke) && s.kind !== 'line')) { g.fillStyle = '#b9a4c4'; if (!none(s.fill)) g.fillStyle = s.fill; if (s.kind !== 'line') path ? g.fill(path) : g.fill(); }
+  if (s.width !== 0 && (!none(s.stroke) || s.kind === 'line')) { g.strokeStyle = INK; g.strokeStyle = none(s.stroke) ? s.fill || INK : s.stroke; g.lineWidth = s.width ?? 3; g.lineCap = g.lineJoin = 'round'; path ? g.stroke(path) : g.stroke(); }
 }
 export function thing(v, t, f) {
   if (v.photo) {

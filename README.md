@@ -105,6 +105,14 @@ The desktop extension and command-line server run on your computer. The scene ma
 - If the host supports context updates, the app tells your agent how many flowers you left and whether you added a photo. The party sends no completion update.
 - The chat app may remember a finished funeral, so that it looks the same when you come back to the chat.
 
+## Tool profiles (0.2.1)
+
+Clients declaring capabilities without MCP Apps HTML support discover text tools without scene artwork, weather or mourners. Party guest roles and looks stay paired. Older calls with artwork still validate. Missing capability information keeps both the full tool definitions and the text fallback alongside scene data.
+
+For patterned artwork, a shape can include `"repeat": 4, "dx": 12, "dy": 0` to paint four copies including the original, stepping right by 12 each time. Use 2–8 copies and at most 40 painted shapes per drawing, including copies.
+
+Hosts that have verified rendering and recovery from `structuredContent` can advertise `experimental: { "let-it-rip/compact-results": {} }` alongside MCP Apps HTML support. This replaces the duplicate text with a short receipt. If rendering fails, present the structured words or reconnect without the flag and repeat the read-only call. Leave it off for clients relying on the text transcript.
+
 ## Help
 
 [Open an issue](https://github.com/alx-chuong/let-it-rip/issues) for a bug or an idea. For a security problem, see [SECURITY.md](SECURITY.md).
