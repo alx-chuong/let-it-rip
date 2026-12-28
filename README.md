@@ -2,9 +2,34 @@
 
 **Give anything a proper send-off in your AI chat.** Bring a shovel or a rocket.
 
-> “We finally cancelled the weekly meeting. Give it The Last Hurrah.”
+## A proper goodbye
+
+**Watch IBM Bob attend his own funeral.** The 42-second video starts muted, so turn on the sound.
+
+https://github.com/user-attachments/assets/7d4cd68b-9666-4ac6-887a-eeaf5d33208d
+
+<details>
+<summary>Still image and demo notes</summary>
+
+<img src="docs/images/demo.png" alt="A headstone at dusk for IBM Bob, 2025 to any day now, Down for maintenance. Four mourners in small black hats stand around it: a phone, a robot, a page labelled COBOL and a laptop. Bob, a small robot in a blue hard hat, leans out from behind the stone and says: I’m still here.">
+
+The scene and sounds are the real app. The chat window is a stand-in, the wait is cut, and the words and drawing were polished, so yours will be different. IBM Bob is alive and well. He belongs to IBM, which had no part in this.
+
+</details>
+
+> “Hold a funeral for my running shoes. They got me through four half marathons.”
+
+Your agent draws the departed and writes the eulogy. Lower the box, fill the grave, leave flowers and raise the headstone. Save a memorial card, or open a cemetery for a whole collection of finished things.
+
+<p>
+<img src="docs/images/eulogy.png" width="32%" alt="A running shoe in a cardboard box above an open grave at dusk. A sock, a mug and a teddy bear in small black hats look on. The caption reads: Six years, four half marathons, and one very fast walk away from a goose.">
+<img src="docs/images/stone.png" width="32%" alt="A headstone for My running shoes, 2020 to 2026, Went the distance, with flowers on the grave.">
+<img src="docs/images/cemetery.png" width="32%" alt="A hillside cemetery at night called The junk drawer, with seven headstones. A lantern lights the one for the left sock.">
+</p>
 
 ## The Last Hurrah
+
+> “We finally cancelled the weekly meeting. Give it The Last Hurrah.”
 
 Four guests have prepared remarks. The third coffee opens with “It brought nine people together every Tuesday.” Then the phone comes off mute.
 
@@ -17,24 +42,6 @@ Pull the curtain cord, pass the mic and clink glasses. Decorate the rocket, pack
 </p>
 
 Choose **Make poster** to keep the cast, stickers, carry-on and fireworks together. Use **Save the picture** where your chat supports downloads. [See the souvenir poster](docs/images/hurrah-poster.png).
-
-## A proper goodbye
-
-> “Hold a funeral for my running shoes. They got me through four half marathons.”
-
-Your agent draws the departed and writes the eulogy. Lower the box, fill the grave, leave flowers and raise the headstone. Save a memorial card, or open a cemetery for a whole collection of finished things.
-
-<img src="docs/images/demo.png" alt="A headstone at dusk for IBM Bob, 2025 to any day now, Down for maintenance. Four mourners in small black hats stand around it: a phone, a robot, a page labelled COBOL and a laptop. Bob, a small robot in a blue hard hat, leans out from behind the stone and says: I’m still here.">
-
-https://github.com/user-attachments/assets/7d4cd68b-9666-4ac6-887a-eeaf5d33208d
-
-The film is 42 seconds long and starts muted, so turn the sound on. The scene and sounds are the real app. The chat window is a stand-in, the wait is cut, and the words and drawing were polished, so yours will be different. IBM Bob is alive and well. He belongs to IBM, which had no part in this.
-
-<p>
-<img src="docs/images/eulogy.png" width="32%" alt="A running shoe in a cardboard box above an open grave at dusk. A sock, a mug and a teddy bear in small black hats look on. The caption reads: Six years, four half marathons, and one very fast walk away from a goose.">
-<img src="docs/images/stone.png" width="32%" alt="A headstone for My running shoes, 2020 to 2026, Went the distance, with flowers on the grave.">
-<img src="docs/images/cemetery.png" width="32%" alt="A hillside cemetery at night called The junk drawer, with seven headstones. A lantern lights the one for the left sock.">
-</p>
 
 Both ceremonies are for things and milestones, never real people. Nothing gets deleted, archived or cancelled. You’ll still have to take the meeting off your calendar.
 
