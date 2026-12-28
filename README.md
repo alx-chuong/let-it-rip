@@ -42,7 +42,9 @@ Let It RIP is an [MCP App](https://modelcontextprotocol.io/extensions/apps/overv
 
 ## Install
 
-The Last Hurrah is included from **v0.2.0**. The download links below follow the [latest published release](https://github.com/alx-chuong/let-it-rip/releases/latest). Check its version if you only see the funeral and cemetery.
+The links below follow the [latest release](https://github.com/alx-chuong/let-it-rip/releases/latest). To update, repeat the installation and start a new chat. The Last Hurrah requires v0.2.0 or later.
+
+**Upgrading to v0.2.1?** Local installs need no token. If you [host your own server](#host-it), configure the bearer token and rate limiter before upgrading. Text-only clients now get simpler tool descriptions, and the scene checks photo dimensions before opening an image.
 
 ### Claude Desktop
 
@@ -92,7 +94,6 @@ ChatGPT and claude.ai only take servers with a web address. There is no public o
 - In a short chat window, scroll inside the card to reach the buttons. If the whole cemetery won't fit, **Previous** and **Next** take you through every row. The left and right arrow keys also work while a button on the card has focus.
 - To replace a photo, choose **Use a photo** again before you begin. At a party, wait for **Photo ready** before opening the curtains. The photo replaces the drawing on stage and in the poster.
 - The original funeral has been tried in Claude Desktop on Windows and the [MCP Inspector](https://github.com/modelcontextprotocol/inspector). The Last Hurrah has been tested locally in Chromium with a simulated chat host. Live Claude Desktop and hands-on Mac testing of the party are still outstanding.
-- It does not update itself. To update, install the latest file again, the same way as the first time.
 - To remove it, open Settings, Extensions in Claude Desktop. In other apps, take it out of the app's MCP servers and run `npm uninstall -g let-it-rip`.
 - In Claude Desktop on a work account, your administrator may have turned extensions off.
 
@@ -105,7 +106,7 @@ The desktop extension and command-line server run on your computer. The scene ma
 - If the host supports context updates, the app tells your agent how many flowers you left and whether you added a photo. The party sends no completion update.
 - The chat app may remember a finished funeral, so that it looks the same when you come back to the chat.
 
-## Tool profiles (0.2.1)
+## Tool profiles for MCP hosts
 
 Clients declaring capabilities without MCP Apps HTML support discover text tools without scene artwork, weather or mourners. Party guest roles and looks stay paired. Older calls with artwork still validate. Missing capability information keeps both the full tool definitions and the text fallback alongside scene data.
 
@@ -126,12 +127,17 @@ npm ci
 npm test          # builds, then runs server and simulated-page tests
 npx playwright-core install --only-shell chromium  # once for browser tests
 npm run test:browser  # uses the latest build in dist/
-npm run pack      # makes dist/let-it-rip.mcpb and dist/let-it-rip.tgz
+npm run pack      # writes both installers, checksums and provenance to dist/
 ```
 
 ### Check a release
 
-Pack from a clean checkout after tests. Include both archives, `SHA256SUMS` and `provenance.json` from the same build. Check that the recorded revision matches the release tag and `modified` is false. Do not release builds with missing source metadata. Run `sha256sum --check SHA256SUMS` in the download directory or compare `Get-FileHash -Algorithm SHA256` results against the manifest. Stop on any mismatch. These files are unsigned and rely on a trusted release channel.
+Starting with v0.2.1, download `SHA256SUMS` and `provenance.json` from the same release as your installer. Compare `source.revision` with the commit linked from the release tag and check that `source.modified` is `false`.
+
+- On Windows, run `Get-FileHash -Algorithm SHA256 .\let-it-rip.mcpb` in PowerShell. Substitute `let-it-rip.tgz` for the command-line package.
+- On macOS or Linux, run `shasum -a 256 let-it-rip.mcpb` or `shasum -a 256 let-it-rip.tgz`.
+
+Match the hash to the line for your file in `SHA256SUMS`, ignoring letter case. Stop if anything is missing or differs. These files are unsigned and rely on a trusted release channel.
 
 To look at the scene without a chat, open `dist/goodbye-preview.html` in a browser after a build. It plays made-up samples. Open the local file directly for a browser download of the souvenir.
 
@@ -149,7 +155,12 @@ To look at the scene without a chat, open `dist/goodbye-preview.html` in a brows
 
 To add a toy, make `apps/<name>/` with an `app.js` and a `view/`, add it to `src/toys.js`, and add its view to `VIEWS` in `build.mjs`. A toy that needs to remember things between calls needs its own storage: the hosted entry keeps nothing.
 
-To release, update the version in `package.json`, `package-lock.json` and `manifest.json`. Run `npm test`, `npm run test:browser` and `npm run pack` in that order. Attach `dist/let-it-rip.mcpb` and `dist/let-it-rip.tgz` along with the matching checksums and provenance to the GitHub release for the tested commit. The install links above always point to the latest release.
+### Publish a release
+
+1. Update the version in `package.json`, `package-lock.json` and `manifest.json`. Commit the release changes.
+2. From a clean checkout run `npm test`, `npm run test:browser` and `npm run pack` in that order. Each build replaces `dist/`.
+3. [Check both installers](#check-a-release) against the tested commit. Stop if source metadata is missing or the checkout was modified.
+4. Tag that commit and attach `let-it-rip.mcpb`, `let-it-rip.tgz`, `SHA256SUMS` and `provenance.json` from the same build to the GitHub release.
 
 ### Host it
 
@@ -157,7 +168,7 @@ To release, update the version in `package.json`, `package-lock.json` and `manif
 
 Some older clients describe their display support only when they connect. The hosted server forgets that information between requests. In that case it returns both the scene and the full text, asking the agent to read the words if the scene isn't visible.
 
-Use a client that supports bearer headers. Other clients can use local stdio. No OAuth sign-in flow is provided.
+Since v0.2.1, the Worker requires both the `MCP_TOKEN` secret and the `MCP_LIMIT` binding in `wrangler.jsonc`. Missing either returns HTTP 503. A missing or incorrect bearer token from the client returns 401. Clients without bearer header support can use local stdio. No OAuth sign-in flow is provided.
 
 1. Generate a unique random 32-byte token encoded as hex. For local development set `MCP_TOKEN` in ignored `.dev.vars` and run `npx wrangler dev`. In a separate terminal supply the same `MCP_TOKEN` through the environment and run `node test/server.test.mjs http://localhost:8787/mcp`.
 2. Check the rate-limit namespace in `wrangler.jsonc` is unique in your Cloudflare account. Use `npx wrangler secret put MCP_TOKEN` for a separate production token. Keep it out of source, URLs and chat. Deploy only when authorized.
