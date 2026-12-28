@@ -3,6 +3,7 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 import { server, page, wait, createCanvas, loadImage } from '../../../test/harness.mjs';
 import { RUNNERS, REPO, MEETING, CEMETERY } from '../samples.js';
 import { paintOn, wrap, engraving, cut } from '../view/art.js';
+import { lettering } from '../view/party.js';
 import { years } from '../years.js';
 mkdirSync('dist/shots', { recursive: true });
 const client = await server(), { tools } = await client.listTools();
@@ -26,7 +27,7 @@ const count = (s, c, y = 0) => { const d = pixels(s), [r, g, b] = [1, 3, 5].map(
 const grey = s => count(s, '#cfc3cd'), ink = s => count(s, '#4a3552'), cream = s => count(s, '#ffe9d2', Math.round(s.height * .87));
 const until = async (f, ms = 40000) => { for (const t = Date.now(); Date.now() - t < ms; await wait(50)) if (f()) return; };
 async function full(name, f, o) {
-  const ui = await open('hold_funeral', f, o), shots = []; assert.match(ui.first, /coat/); assert.ok(ui.text().startsWith(f.name)); await wait(2300); shots.push(await ui.shot());
+  const ui = await open('hold_funeral', f, o), shots = []; assert.match(ui.first, /Everyone is getting ready/); assert.ok(ui.text().startsWith(f.name)); await wait(2300); shots.push(await ui.shot());
   ui.press('Begin'); for (const [i, l] of f.eulogy.entries()) { assert.equal(ui.text(), l); if (i === 0) { await wait(1300); shots.push(await ui.shot()); } ui.press(i < f.eulogy.length - 1 ? 'Go on' : 'Close the lid'); }
   button(ui, 'Lower the box').focus(); ui.press('Lower the box'); busy(ui, 'Lower the box'); await wait(700); shots.push(await ui.shot()); await until(() => /Now the earth/.test(ui.text())); assert.match(ui.text(), /Now the earth/); assert.equal(focused(ui), 'Fill it in');
   if (o?.rub) { ui.touch('pointerdown', 195, 220); for (let i = 0; i < 40; i++) ui.touch('pointermove', i % 2 ? 230 : 160, 220); ui.touch('pointerup', 195, 220); } else { ui.press('Fill it in'); busy(ui, 'Fill it in'); await wait(900); shots.push(await ui.shot()); await until(() => /Leave a flower/.test(ui.text())); }
@@ -39,7 +40,14 @@ async function full(name, f, o) {
 }
 {
   const kb = Buffer.byteLength(html) / 1024; assert.ok(kb <= 360, `the built view is ${kb.toFixed(0)} KB, over 360`); console.log(`ok   the built view is ${kb.toFixed(0)} KB`);
-  paintOn(createCanvas(10, 10).getContext('2d')); for (const f of [RUNNERS, REPO, MEETING]) { const n = wrap(f.name, 82, 13, 2, 8.5); assert.equal(n.cut, false, `${f.name} is cut on the box`); assert.ok(n.lines.length <= 2); const s = wrap(f.name, 122, 17, 3, 11, '700 Almendra'), e = engraving({ ...f, when: years(f) }); assert.ok(!s.cut && !e.name.cut && !e.text.cut && e.tall <= 166, `${f.name} does not fit on the stone`); }
+  paintOn(createCanvas(10, 10).getContext('2d'));
+  for (const [sign, text] of [[true, 'The Great Beta Bash'], [true, 'W'.repeat(48)],
+    [false, 'Here is to another amazing year of adventure and new beginnings!'], [false, 'W'.repeat(90)]]) {
+    const { lines, px, cut } = lettering(text, sign);
+    assert.ok(!cut && lines.length * px <= (sign ? 84 : 96), text);
+  }
+  console.log('ok   party sign and saved cheer fit their height');
+  for (const f of [RUNNERS, REPO, MEETING]) { const n = wrap(f.name, 82, 13, 2, 8.5); assert.equal(n.cut, false, `${f.name} is cut on the box`); assert.ok(n.lines.length <= 2); const s = wrap(f.name, 122, 17, 3, 11, '700 Almendra'), e = engraving({ ...f, when: years(f) }); assert.ok(!s.cut && !e.name.cut && !e.text.cut && e.tall <= 166, `${f.name} does not fit on the stone`); }
   const long = wrap('A very long name indeed, longer than any box could ever hold', 82, 13, 2, 8.5); assert.ok(long.cut && long.px === 8.5 && long.lines.length === 2 && long.lines[1].endsWith('…')); console.log('ok   sample names fit on the box and on the stone');
   const most = ch => engraving({ name: ch.repeat(48), epitaph: ch.repeat(90), when: ch.repeat(31) }); for (const ch of ['W', 'ab cde ', 'i']) { const e = most(ch); assert.ok(e.tall <= 166, `the engraving is ${e.tall} tall`); } assert.ok(most('W').text.lines.at(-1).endsWith('…')); console.log('ok   the longest names and epitaphs stay on the stone');
 }

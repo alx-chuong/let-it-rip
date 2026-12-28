@@ -1,5 +1,9 @@
+import { arrivalOffset } from './launch.js';
+import { instrument, score } from './band.js';
+import { script, cargo, duration } from './hurrah.js';
 // The ceremony and the cemetery. Knows nothing about MCP: `host` carries whatever the app around it can do.
 import { P, L, g, paintOn, thing, legs, hat, slab, lantern, stone as headstone, engraving, flower, umbrella, hill, bank, vignette, weather, fit, font, wrap, hump, slow, pop, THINGS } from './art.js';
+import { rooftop, partyCard, micPosition } from './party.js';
 import { years } from '../years.js';
 
 const $ = id => document.getElementById(id);
@@ -13,11 +17,18 @@ const LAST = { leaving: 'See you around.', dying: 'Not dead yet.', should_go: 'I
 
 /* ---------- a small music box ---------- */
 let ac, out, quiet = false; // every note goes through `out`, so that muting also stops the ones already on their way
-function note(f, t = 0, v = .12, l = 1.6) {
+let cueGain;
+function endCue() {
+  if (cueGain) cueGain.gain.setTargetAtTime(0,ac.currentTime,.055);
+  cueGain = null;
+}
+function note(f, t = 0, v = .12, l = 1.6, event) {
   if (quiet) return;
   try {
     if (!ac) { ac = new (self.AudioContext || self.webkitAudioContext)(); out = ac.createGain(); out.connect(ac.destination); } if (ac.state === 'suspended') ac.resume();
-    for (const [m, q] of [[1, 1], [3, .22], [5.4, .07]]) { const o = ac.createOscillator(), e = ac.createGain(), s = ac.currentTime + t; o.frequency.value = f * m; e.gain.setValueAtTime(0, s); e.gain.linearRampToValueAtTime(v * q, s + .008); e.gain.exponentialRampToValueAtTime(.0001, s + l / m ** .5); o.connect(e).connect(out); o.start(s); o.stop(s + l); }
+    if (event && !cueGain) { cueGain=ac.createGain(); cueGain.connect(out); }
+    if (event && event.voice !== 'bell') return instrument(ac, cueGain, event, t);
+    for (const [m, q] of [[1, 1], [3, .22], [5.4, .07]]) { const o = ac.createOscillator(), e = ac.createGain(), s = ac.currentTime + t; o.frequency.value = f * m; e.gain.setValueAtTime(0, s); e.gain.linearRampToValueAtTime(v * q, s + .008); e.gain.exponentialRampToValueAtTime(.0001, s + l / m ** .5); o.connect(e).connect(event ? cueGain : out); o.start(s); o.stop(s + l); }
   } catch { /* no sound here */ }
 }
 const TUNE = [[220, 261.6, 329.6], [174.6, 220, 261.6], [196, 246.9, 293.7], [164.8, 220, 261.6], [130.8, 196, 329.6]];
@@ -59,7 +70,8 @@ export function start(host = {}) {
   const say = (t, small, big) => { const s = $('say'); s.classList.toggle('big', !!big); s.replaceChildren(el('span', { textContent: t }), ...(small ? [el('small', { textContent: small })] : [])); if (s.offsetHeight > cap) layout(layout.last); };
   const under = v => [v.name, years(v)].filter(Boolean).join(', '), arrival = () => [D.name, years(D) || 'Everyone is here.', true], ending = v => [v.epitaph, under(v), true];
   /** Every caption that will be shown, so that the card can take the height of the tallest one and keep it. */
-  const captions = () => mode === 'cemetery' ? D.graves.map(ending) : mode === 'funeral' ? [arrival(), ...D.eulogy.map(t => [t]), ...Object.values(ASK), ending(D)] : [];
+  let partySteps, partyStart, cue, current, drag = 0, music = [];
+  const captions = () => mode === 'party' ? partySteps.map(c => c.caption) : mode === 'cemetery' ? D.graves.map(ending) : mode === 'funeral' ? [arrival(), ...D.eulogy.map(t => [t]), ...Object.values(ASK), ending(D)] : [];
   let cap = 78, measured = 0;
   const across = () => clamp($('stage').clientWidth - 32, 100, 640), count = (t, px, face) => wrap(t, across(), px, Infinity, px, face, true).lines.length;
   /** The largest size at which no text needs more than `max` lines. */
@@ -79,9 +91,77 @@ export function start(host = {}) {
   $('full').onclick = () => host.toggleFull?.();
   const label = t => cv.setAttribute('aria-label', t);
 
+  const saveButton = () => host.savePicture ? [B('Save the picture', b => { busy(b); const { name } = D; new Promise(r => card().toBlob(r, 'image/png')).then(p => !!p && host.savePicture(p, name)).catch(() => false).then(ok => { busy(b, false); b.textContent = ok ? 'Saved' : 'Not saved'; need = true; }); }, 'go')] : [];
+  // Queue just the next fraction of a beat. A skip, replay or preview switch
+  // cannot leave a previous fanfare playing over the next scene.
+  function playParty() {
+    const elapsed = clock - partyStart;
+    while (music.length && music[0].at <= elapsed + .08) {
+      const event = music.shift(), { f, at, v, len } = event;
+      if (at >= elapsed - .16) note(f, Math.max(0, at - elapsed), v, len, event);
+    }
+  }
+  let lastEffect = -1;
+  function effect(key) {
+    if (clock - lastEffect < .075) return;
+    lastEffect = clock;
+    const elapsed = clock-partyStart;
+    for (const event of score(key)) music.push({ ...event, at: elapsed+event.at });
+    music.sort((a,b) => a.at-b.at);
+    playParty();
+  }
+  function decorate(x, y) {
+    const k = D.serial++;
+    if (D.stickers.length === 12) D.stickers.shift();
+    D.stickers.push({ x: x ?? [-21,21,0,-41,41][k%5], y: y ?? [43,43,-61,54,54][k%5], k });
+    say(cue.caption[0], 'Stickers on board · ' + D.stickers.length, true);
+    effect('sticker'); need = true;
+  }
+  function fireworks(x, y) {
+    const k = D.serial++;
+    if (D.bursts.length === 20) D.bursts.shift();
+    D.bursts.push({ x: x ?? .15+(k*.381)% .7, y: y ?? .19+(k*.17)% .29, k, time: T });
+    effect('pop'); need = true;
+  }
+  function celebrate(i) {
+    if (D.loading) { held=null; drag=0; need=true; return; }
+    endCue();
+    current = i; cue = partySteps[i]; step = cue.act; partyStart = clock;
+    held = null;
+    if (step !== 'loaded') drag = 0;
+    music = [];
+    D.pointer = null;
+    if (!i) Object.assign(D,{ stickers: [], bursts: [], serial: 0, cargo: 0 });
+    cv.style.touchAction = ['welcome','board','roast','entrance','toast','count'].includes(step) ? 'none' : '';
+    $('say').classList.toggle('numeral',step==='count');
+    $('say').classList.toggle('still', !i);
+    label(D.name + ' · ' + ({
+      decorate: 'A rocket ready for stickers', cargo: 'A rocket with room for one bag',
+      fuse: 'A burning fuse', stall: 'A stalled rocket', show: 'Fireworks over the skyline',
+      board: 'A rocket with an open hatch', loaded: 'A passenger in the rocket',
+      count: 'Rocket ready for launch', flight: 'A rocket taking off over the skyline',
+      cheer: 'Fireworks and dancing guests', photo: 'A rooftop souvenir photograph',
+      toast: 'Two glasses raised', clink: 'Glasses clinking',
+    }[step] || 'A rooftop party with ' + D.guests.map(v => v.label).join(' and ')));
+    say(...cue.caption);
+    const next = B(cue.button, () => celebrate(i + 1), 'go');
+    if (step === 'photo') acts(B('Replay', () => celebrate(0)), ...saveButton());
+    else if (step === 'welcome' && host.photos !== false) acts(B('Use a photo', () => $('file').click()), next);
+    else if (step === 'decorate') acts(B('Add sticker', () => decorate()), next);
+    else if (step === 'cargo') {
+      const showCargo = () => say(cue.caption[0], cargo[D.cargo], true);
+      showCargo();
+      acts(B('Change bag', () => { D.cargo = (D.cargo+1)%cargo.length; effect('sticker'); showCargo(); need = true; }), next);
+    } else if (['show','cheer'].includes(step)) acts(B('Firework', () => fireworks()), next);
+    else if (['fuse','stall','flight'].includes(step)) acts(B('Skip launch', () => celebrate(partySteps.findIndex(c => c.act === 'show')), 'go'));
+    else acts(next);
+    music = score(step, cue.index);
+    playParty();
+  }
+
   /** `first` is the caption a result opens with, which takes over from the waiting one without a fade. */
   function go(s, first = false) {
-    $('say').classList.toggle('still', first); step = s; turn({ words: .1 + .35 * line / Math.max(1, D.eulogy?.length - 1), lower: .55, fill: .7, flowers: .85, done: 1 }[s] ?? 0, first || s === 'visit'); auto = calm && (s === 'lower' || s === 'fill') ? false : auto; need = true;
+    $('say').classList.remove('numeral'); $('say').classList.toggle('still', first); step = s; turn({ words: .1 + .35 * line / Math.max(1, D.eulogy?.length - 1), lower: .55, fill: .7, flowers: .85, done: 1 }[s] ?? 0, first || s === 'visit'); auto = calm && (s === 'lower' || s === 'fill') ? false : auto; need = true;
     cv.style.touchAction = s === 'lower' || s === 'fill' ? 'none' : ''; // here a finger moves the box or the earth, not the chat
     if (s === 'arrive') {
       label(`${D.name} on a hill, with mourners arriving`); say(...arrival());
@@ -93,7 +173,7 @@ export function start(host = {}) {
     if (s === 'flowers') { label('A filled grave'); say(...ASK.flowers); acts(B('Leave a flower', () => plant(...spare())), B('Raise the stone', () => { const left = flowers.length; if (!left) { flowers.push({ x: .5, y: 34, k: 0, t: clock }); laid = clock; } at.raise = clock; stone = .001; up = 0; go('done'); if (calm) settle(); host.finished?.({ flowers: left, photo: !!D.photo }); save(); }, 'go')); }
     if (s === 'done') {
       label(`The headstone of ${D.name}. ${D.epitaph}`); say(...ending(D));
-      acts(B('Hold it again', () => { flowers = []; laid = null; came = calm ? 1 : 0; stone = soil = drop = line = 0; go('arrive'); }), ...(host.savePicture ? [B('Save the picture', b => { busy(b); const { name } = D; new Promise(r => card().toBlob(r, 'image/png')).then(p => !!p && host.savePicture(p, name)).catch(() => false).then(ok => { busy(b, false); b.textContent = ok ? 'Saved' : 'Not saved'; need = true; }); }, 'go')] : []));
+      acts(B('Hold it again', () => { flowers = []; laid = null; came = calm ? 1 : 0; stone = soil = drop = line = 0; go('arrive'); }), ...saveButton());
     }
     if (s === 'visit') { const v = D.graves[pick]; label(`${D.title}: a hillside with ${D.graves.length} headstones. Showing ${v.name}`); say(...ending(v)); acts(...(D.graves.length > 1 ? [B('Previous', () => visit(pick - 1)), B('Next', () => visit(pick + 1), 'go')] : [])); }
   }
@@ -185,7 +265,9 @@ export function start(host = {}) {
   let told = false; const paint = () => { ctx.save(); try { draw(); ctx.restore(); } catch (e) { for (let i = 0; i < 40; i++) ctx.restore(); if (!told) console.error(e); told = true; } };
   const spareSheet = el('canvas');
   function draw() {
-    paintOn(ctx); const r = cv.width / W; g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, W, C); if (D.sky !== sky) { was = sky; sky = D.sky; turned = clock; }
+    paintOn(ctx); const r = cv.width / W; g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, W, C); if (mode === 'party') return rooftop(W, H, C, D, cue,
+      step === 'photo' ? 2 : calm ? 9.9 : clock - partyStart, step === 'photo' ? 0 : T, drag);
+    if (D.sky !== sky) { was = sky; sky = D.sky; turned = clock; }
     const now = run(turned, 600), hills = kind => hill(W, H, base(), calm ? 0 : T, kind, calm, mode === 'cemetery', hour());
     g.save(); g.translate(0, 3 * hump(run(at.land, 120))); hy = hills(sky);
     // a change of sky: the old one is painted on a sheet of its own and fades out over the new one
@@ -196,6 +278,7 @@ export function start(host = {}) {
   }
   /** What gets saved: a card of its own, 1080 by 1350, with the finished stone and the last words, whatever the screen shows. It is the same card however early it is asked for. */
   function card() {
+    if (mode === 'party') return partyCard(el('canvas', { width: 1080, height: 1350 }), D);
     if (mode !== 'funeral') return null; const px = 2.4, c = el('canvas', { width: 1080, height: 1350 }), kept = { W, H, C, T, clock, day, sky, step, stone, up, came, grown };
     try {
       paintOn(c.getContext('2d')); const words = wrap(D.eulogy.at(-1), 900, 40, 5, 28, TEXT), high = words.px * 1.24, top = Math.round(1350 - 172 - words.lines.length * high);
@@ -238,23 +321,76 @@ export function start(host = {}) {
   /* ---------- hands ---------- */
   const spot = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / S, (e.clientY - r.top) / S]; };
   cv.addEventListener('pointerdown', e => {
-    if (step === 'lower' || step === 'fill') settle(); const [x, y] = spot(e); held = [x, y, drop]; try { cv.setPointerCapture(e.pointerId); } catch { /* fine without */ }
+    if (step === 'lower' || step === 'fill') settle();
+    const [x, y] = spot(e);
+    if (mode==='party' && (step==='roast' || step==='entrance')) {
+      const [mx,my]=micPosition(cue,D.guests.length), scale=Math.min(W/400,H/300);
+      if (Math.hypot((x-W/2)/scale-mx,(y-H)/scale+34-my+17)>42) return;
+    }
+    if (mode === 'party' && step === 'board') {
+      const scale = Math.min(W / 400, H / 300);
+      if (Math.abs(x-W/2) > 55*scale || H-y > 115*scale) return;
+    }
+    held = [x, y, drop]; try { cv.setPointerCapture(e.pointerId); } catch { /* fine without */ }
   });
   $('stage').addEventListener('keydown', e => {
     const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!by || mode !== 'cemetery' || D.graves.length < 2 || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); visit(pick + by);
   });
   cv.addEventListener('pointermove', e => {
+    if (held && mode === 'party') {
+      const [x,y] = spot(e), scale = Math.min(W/400,H/300);
+      const dx = (x-held[0])/scale, dy = (y-held[1])/scale;
+      const startX = (held[0]-W/2)/scale, startY = (H-held[1])/scale-34;
+      if (step === 'board') {
+        drag = clamp(-dy/117,0,1);
+        D.pointer = { x: clamp(dx,-130,130), y: clamp(dy,-210,8) };
+        if (Math.hypot(dx,dy+117) < 27) { drag=1; celebrate(current+1); }
+      } else if (step === 'toast' && Math.abs(startX)<110 && startY>42) {
+        drag = clamp(-Math.sign(startX)*dx/60,0,1);
+        if (drag >= .95) celebrate(current+1);
+      } else if (step === 'welcome' && Math.abs(startX-132)<32) {
+        drag = clamp(dy/60,0,1);
+        if (drag===1) celebrate(current+1);
+      } else if (['roast','entrance'].includes(step) && Math.abs(startX)<140) {
+        D.pointer = {x: (x-W/2)/scale, y: (y-H)/scale+34};
+        if (Math.abs(dx)>110) celebrate(current+1);
+      } else if (step==='count' && cue.index===1 && Math.hypot(startX-74,startY-30)<40) {
+        drag=clamp(-dx/74,0,1);
+        if (drag>.85) celebrate(current+1);
+      }
+      need=true; return;
+    }
     if (!held || mode !== 'funeral') return; const [x, y] = spot(e);
     if (step === 'lower' && !auto) { drop = clamp(held[2] + (y - held[1]) / 100, 0, 1); need = true; if (drop >= 1) return landed(); }
     if (step === 'fill' && !auto && Math.abs(x - gx()) < 130 && Math.abs(y - base()) < 120) { const m = Math.hypot(x - held[0], y - held[1]); held = [x, y, 0]; throwIn(m); }
   });
   // only a tap visits a grave or plants a flower: a finger that scrolls the chat ends in a pointercancel, or has moved
   cv.addEventListener('pointerup', e => {
+    if (mode === 'party' && held) {
+      D.pointer=null; drag=0; need=true;
+    }
     const h = held; held = null; if (!h) return; const [x, y] = spot(e); if (Math.hypot(x - h[0], y - h[1]) > 14) return;
+    if (mode === 'party') {
+      const scale = Math.min(W / 400, H / 300), dx = (x-W/2)/scale, dy = (H-y)/scale-34;
+      const localX=dx-(calm ? 0 : arrivalOffset(clock-partyStart));
+      if (step === 'decorate' && Math.abs(localX)<65 && dy>45 && dy<225) {
+        const localY = clamp(132-dy,-66,60);
+        decorate(clamp(localX,localY>28?-46:-26,localY>28?46:26), Math.abs(localY+4)<35 ? (localY<0?-45:42) : localY);
+      }
+      if (['show','cheer'].includes(step)) fireworks(clamp(x/W,.05,.95),clamp(y/H,.08,.8));
+      if ((step==='welcome' && Math.abs(dx-132)<30) ||
+          (['roast','entrance'].includes(step) && Math.abs(dx)<140) ||
+          (step === 'toast' && Math.abs(dx) < 105 && dy > 36 && dy < 200) ||
+          (step === 'count' && cue.index === 1 && Math.hypot(dx-74,dy-30) < 40))
+        celebrate(current+1);
+    }
     if (mode === 'cemetery') { const p = plots().filter(p => Math.abs(p.x - x) < 28 && y < p.y + 6 && y > p.y - 88 * p.s).pop(); if (p) visit(p.i); }
     if (mode === 'funeral' && step === 'flowers') plant(x / W, clamp(y - base() + 10, 12, 76));
   });
-  cv.addEventListener('pointercancel', () => { held = null; });
+  cv.addEventListener('pointercancel', () => {
+    held = null;
+    if (mode === 'party' && step !== 'loaded') { D.pointer=null; drag=0; need=true; }
+  });
   const landed = () => { if (step !== 'lower') return; held = null; auto = false; soil = 0; clods = []; at.land = clock; puff(8, gx(), base() + 14, HX); note(82, 0, .3, .5); buzz(); go('fill'); };
   const throwIn = m => { need = true; soil = Math.min(1, soil + m / 700); for (let i = 0; i < Math.min(5, m / 3) && !calm && clods.length < 90; i++) clods.push({ x: gx() + (Math.random() - .5) * 90, y: base() - 70 - Math.random() * 40, v: 0, r: 2 + Math.random() * 3.5, k: i & 1 }); if (Math.random() < .25) note(70 + Math.random() * 30, 0, .12, .14); if (soil >= 1) filled(); };
   const filled = () => { if (step !== 'fill') return; auto = false; held = null; stone = 0; at.soil = clock; chord(3); go('flowers'); };
@@ -264,15 +400,25 @@ export function start(host = {}) {
     const f = $('file').files?.[0]; if (!f) return; const r = new FileReader(), i = new Image();
     const target = D, current = () => target === D && latestPhoto === r;
     latestPhoto = r;
+    const loading = on => {
+      if (mode !== 'party') return;
+      D.loading=on;
+      busy($('acts').lastElementChild,on);
+      if (on) say('Opening photo…','You can choose another photo.',true);
+    };
+    loading(true);
     i.onload = () => {
       if (!current()) return;
+      loading(false);
       const c = el('canvas', { width: 360, height: 360 }), m = Math.min(i.naturalWidth, i.naturalHeight);
       c.getContext('2d').drawImage(i, (i.naturalWidth - m) / 2, (i.naturalHeight - m) / 2, m, m, 0, 0, 360, 360);
+      if (mode==='party' && step!=='welcome') return;
       D.photo = c;
+      if (step==='welcome') say('Photo ready', 'It stays here unless you save the poster.',true);
       if (step === 'arrive') say(D.name, 'The photo stays in this window.', true);
       need = true;
     };
-    r.onerror = i.onerror = () => { if (current() && step === 'arrive') say(D.name, 'That picture wouldn’t open. Try a JPEG or PNG.', true); };
+    r.onerror = i.onerror = () => { if (current()) loading(false); if (current() && (step === 'arrive' || step === 'welcome')) say(D.name, 'That picture wouldn’t open. Try a JPEG or PNG.', true); };
     r.onload = () => { if (current()) i.src = r.result; };
     r.readAsDataURL(f); $('file').value = '';
   };
@@ -282,6 +428,10 @@ export function start(host = {}) {
     const dt = Math.min(.25, (t - last) / 1000 || 0); last = t; // the limit keeps a pause from skipping ahead, and is wide enough that a slow device keeps time
     if (!document.hidden) {
       T += calm ? 0 : dt; clock += dt;
+      if (mode === 'party') {
+        playParty();
+        if (duration[step] && clock - partyStart >= duration[step]) celebrate(current + 1);
+      }
       if (mode === 'funeral') {
         if (came < 1) { came = Math.min(1, came + dt * .5); need = true; }
         if (auto && step === 'lower') { drop += dt * .6; if (drop >= 1) landed(); }
@@ -290,7 +440,7 @@ export function start(host = {}) {
         for (const c of clods) { c.v += dt * 620; c.y += c.v * dt; } clods = clods.filter(c => c.y < base() + 10);
         for (const p of puffs) { p.t += dt * 2; p.x += p.vx * dt; p.y += p.vy * dt; } puffs = puffs.filter(p => p.t < 1);
       }
-      if (!calm || need || clods.length || auto) { need = false; paint(); }
+      if ((!calm && step !== 'photo') || need || clods.length || auto) { need = false; paint(); }
     }
     requestAnimationFrame(loop);
   }
@@ -316,22 +466,45 @@ export function start(host = {}) {
 
   const CROWD = ['mug', 'kettle', 'plant', 'bear', 'robot'];
   const tidy = v => ({ ...v, name: String(v.name || 'It'), epitaph: String(v.epitaph || '') });
-  requestAnimationFrame(loop); $('say').classList.add('still'); say('Finding a quiet spot…'); acts(); layout();
+  requestAnimationFrame(loop); $('say').classList.add('still'); say('Getting ready…'); acts(); layout();
   return {
     layout,
     /** While the AI is still writing. */
-    preparing(v = {}) { if (mode !== 'wait') return; if (THINGS_SKY.includes(v.sky)) D.sky = v.sky; const n = typeof v.name === 'string' && v.name ? v.name : v.title; if (n) { paintOn(ctx); bigSize([String(n)]); say(String(n), v.graves ? 'Setting out the stones…' : 'Everyone is getting their coat…', true); } need = true; },
+    preparing(v = {}) { if (mode !== 'wait') return; if (THINGS_SKY.includes(v.sky)) D.sky = v.sky; const n = typeof v.name === 'string' && v.name ? v.name : v.title; if (n) { paintOn(ctx); bigSize([String(n)]); say(String(n), v.toasts ? 'Stringing up the lights…' : v.graves ? 'Setting out the stones…' : 'Everyone is getting ready…', true); } need = true; },
+    party(v) {
+      const valid = (s, limit) => typeof s === 'string' && s.trim() && s.length <= limit;
+      if (!valid(v.name, 48) || !valid(v.finale, 90) || !Array.isArray(v.toasts) ||
+          v.toasts.length < 2 || v.toasts.length > 6 || !v.toasts.every(t => valid(t, 180)))
+        return this.trouble('This party couldn’t be shown. Ask for it again.');
+      const known = look => typeof look === 'string' && Object.hasOwn(THINGS, look);
+      const guests = Array.isArray(v.guests) && v.guests.length >= 2 && v.guests.length <= 4 &&
+        v.guests.every(q => known(q?.look) && valid(q.label,24)) ? v.guests.map(({look,label}) => ({look,label})) :
+        [{ look: 'bear', label: 'the social secretary' }, { look: 'mug', label: 'here for the refills' }];
+      D = { name: v.name, finale: v.finale, toasts: v.toasts, look: known(v.look) ? v.look : 'document', guests };
+      for (const field of ['entrance','toast','boarding','delay','reply','stamp']) {
+        if (valid(v[field], field==='stamp'?36:['delay','reply'].includes(field)?90:100)) D[field]=v[field];
+      }
+      const shapes = v.drawing?.shapes;
+      if (Array.isArray(shapes) && shapes.length && shapes.length<=40 &&
+          shapes.every(q => q && typeof q==='object' && Object.keys(q).length<=16 &&
+            Object.values(q).every(m => typeof m==='string' ? m.length<=1200 : Number.isFinite(m))))
+        D.drawing = { shapes, face: Number.isFinite(v.drawing.face?.x) && Number.isFinite(v.drawing.face?.y) ? v.drawing.face : undefined };
+      partySteps = script(D);
+      mode = 'party'; measured = 0; auto = false; held = null;
+      celebrate(0); layout(layout.last);
+    },
     funeral(v, saved) {
+      endCue();
       D = { ...tidy(v), sky: v.sky || 'dusk', eulogy: (v.eulogy || []).map(String).filter(Boolean) }; if (!D.eulogy.length) D.eulogy = [`We are here for ${D.name}.`];
       const m = (v.mourners || []).filter(q => THINGS[q?.look]).slice(0, 4); D.crowd = m.length ? m : CROWD.filter(k => k !== v.look).slice(0, 4).map(look => ({ look }));
       mode = 'funeral'; step = 'arrive'; flowers = []; clods = []; settle(); laid = null; came = calm ? 1 : 0; line = drop = soil = stone = up = measured = 0; layout(layout.last);
       if (saved?.v === 1 && saved.step === 'done') { flowers = (saved.flowers || []).filter(f => f.x >= 0 && f.x <= 1).slice(0, 40).map(f => ({ ...f, t: OVER })); laid = OVER; came = stone = up = 1; go('done', true); } else go('arrive', true);
     },
-    cemetery(v) { D = { ...v, title: String(v.title || 'Cemetery'), sky: v.sky || 'dusk', graves: (v.graves || []).map(tidy) }; if (!D.graves.length) return this.trouble('There is nobody here yet.'); mode = 'cemetery'; pick = measured = 0; layout(layout.last); go('visit', true); },
+    cemetery(v) { endCue(); cv.style.touchAction = ''; D = { ...v, title: String(v.title || 'Cemetery'), sky: v.sky || 'dusk', graves: (v.graves || []).map(tidy) }; if (!D.graves.length) return this.trouble('There is nobody here yet.'); mode = 'cemetery'; pick = measured = 0; layout(layout.last); go('visit', true); },
     trouble(t) { mode = 'wait'; say(t); acts(); },
-    get step() { return mode === 'funeral' ? step : mode; },
+    get step() { return mode === 'funeral' || mode === 'party' ? step : mode; },
     draw: paint,
-    /** The picture that gets saved, as a canvas, or null if there is no funeral on. */
+    /** The picture that gets saved, as a canvas, or null outside a ceremony. */
     card,
   };
 }

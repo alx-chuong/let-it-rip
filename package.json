@@ -1,11 +1,11 @@
 {
   "name": "let-it-rip",
-  "version": "0.1.3",
+  "version": "0.2.0",
   "private": true,
   "license": "Apache-2.0",
   "repository": "github:alx-chuong/let-it-rip",
   "type": "module",
-  "description": "Hold a funeral for anything, right in your AI chat. Your agent writes the eulogy, you bring the shovel. An MCP App.",
+  "description": "Hold a funeral or throw a rooftop party with The Last Hurrah, right in your AI chat. An MCP App.",
   "engines": {
     "node": ">=20"
   },

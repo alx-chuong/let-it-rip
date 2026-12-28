@@ -42,6 +42,29 @@ const dated = {
   look: z.enum(LOOKS).optional().describe('A ready-made drawing in fixed colours, only when the thing is exactly this. For a near match, leave it out and send drawing. Ignored if you send a drawing'),
 };
 
+export const Party = z.object({
+  name: text(48, 'The year, thing or milestone getting a happy send-off'),
+  drawing: drawing.optional().describe('Draw the guest of honour in a 100 by 100 square, standing on y=100. Leave room for a smile.'),
+  entrance: text(100, 'The MC introduces this particular passenger').optional(),
+  toast: text(100, 'A short toast to what we get back').optional(),
+  boarding: text(100, 'An absurd boarding announcement').optional(),
+  delay: text(90, 'A last objection from the passenger when the engine stalls').optional(),
+  reply: text(90, 'The crew answers the objection at ignition').optional(),
+  stamp: text(36, 'One final comic stamp for the souvenir').optional(),
+  look: z.enum(LOOKS).optional().describe('Guest of honour. Pick a symbol for an abstract thing.'),
+  guests: z.array(z.object({ look: z.enum(LOOKS), label: text(24, 'Comic role in the story') })).min(2).max(4).optional(),
+  toasts: z.array(text(180, 'A short roast line. Alternate speakers. Build to a punchline.')).min(2).max(6),
+  finale: text(90, 'A cheering last joke that calls back to the roast as the thing flies away'),
+});
+
+export const partyText = (p, scene) => [
+  scene ? 'The Last Hurrah is on screen. Let the person lead the countdown.'
+    : UNSEEN + ' Give the party in your reply instead, including every toast, countdown and cheer.',
+  '', 'Cheers to ' + p.name + '!', ...(p.entrance ? [p.entrance] : []), ...p.toasts.map((t, i) => p.guests ? p.guests[i % p.guests.length].label + ': ' + t : t),
+  p.toast || 'Glasses up!', p.boarding || 'One passenger. One way.', '3… 2… 1…',
+  p.delay, p.reply, p.name + ' blasts off in a shower of confetti!', p.finale, p.stamp,
+].filter(line => line !== undefined).join('\n');
+
 export const Funeral = z.object({
   ...dated,
   eulogy: z.array(text(180, 'One line, shown alone on screen')).min(2).max(6).describe('Read out one line at a time. Specific, true and short, with the best line last'),

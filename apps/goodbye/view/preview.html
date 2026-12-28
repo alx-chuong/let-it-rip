@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Funeral app preview</title>
-<meta name="claude:search" content="A preview of a small funeral scene that will open inside a chat. You pick one of four made-up samples (old shoes, a dead code project, a meeting, a junk drawer cemetery), tap through a eulogy, lower a box, fill in the grave, plant flowers and see the headstone. Illustrated hill in different weather with household objects as mourners.">
+<html lang="en"><head><meta charset="utf-8"><title>Let It RIP preview</title>
+<meta name="claude:search" content="Eight sample send-offs. Launch a meeting, a habit, a year or a beta into orbit, hold a funeral, or explore a cemetery.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:light dark}
@@ -36,12 +36,26 @@ button{font:700 19px/1 Almendra,Georgia,serif;color:inherit;cursor:pointer;borde
 body{color:var(--ink);background:light-dark(#fff,#262624);overflow:auto;padding:12px 12px 24px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 h1{font:700 32px/1 Almendra,Georgia,serif;margin:4px auto 10px;max-width:760px}
-#row{display:flex;gap:8px;overflow-x:auto;max-width:760px;margin:0 auto 12px;padding:3px;scrollbar-width:none}
+#row{display:grid;gap:6px;max-width:760px;margin:0 auto 12px}
+#row section{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#row h2{font-size:19px;width:145px;margin:0}
+@media(max-width:660px){#row h2{width:100%}#row section{gap:4px}#row section button{padding:0 8px;font-size:17px}}
 #row button{flex:none;min-height:44px;padding:0 15px;border-radius:12px;border:1px solid var(--line);background:none}
 #row .on{background:var(--inv);color:var(--oninv)}
 #note{margin:10px 0 0;text-align:center;font-size:17px;color:var(--soft)}
+#say.numeral span{font:bold 30px/1.1 system-ui,sans-serif}
+@media(max-width:375px){#acts button{padding:0 8px;font-size:17px}#acts .go{min-width:126px}}
+@media(max-width:660px){
+h1{font-size:24px;margin:0 auto 4px}
+#row{gap:2px;margin-bottom:6px}
+#row section{flex-wrap:nowrap;overflow-x:auto;padding:3px}
+#row h2{width:78px;flex:none;font-size:16px;line-height:1}
+}
 </style></head><body>
-<h1>A proper goodbye</h1><div id="row"></div>
+<h1>Let It RIP</h1><div id="row">
+<section id="parties" aria-label="Celebrations"><h2>The Last Hurrah</h2></section>
+<section id="funerals" aria-label="Funerals"><h2>A proper goodbye</h2></section>
+</div>
 <div id="app"><div id="stage"><canvas id="c" role="img" aria-label="A hill at dusk"></canvas><div class="corner"><button id="mute" aria-label="Turn sound off"></button><button id="full" aria-label="Full screen" hidden></button></div>
 <div id="band"><p id="say" aria-live="polite"></p><div id="acts"></div></div></div>
 <input id="file" type="file" accept="image/*" tabindex="-1" aria-label="Choose a photo"></div>

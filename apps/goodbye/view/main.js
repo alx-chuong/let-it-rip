@@ -23,14 +23,14 @@ const around = () => {
   scene.layout({ full, canFull: !!c.availableDisplayModes?.includes('fullscreen'),
     maxHeight: full || height == null ? undefined : Math.max(0, height - (s ? s.top + s.bottom : 0)) });
 };
-const show = v => { if (shown || !v) return; if (Array.isArray(v.graves) && v.title) { shown = true; scene.cemetery(v); } else if (v.name && Array.isArray(v.eulogy)) { shown = true; scene.funeral(v, app.getHostContext()?.viewState); } };
+const show = v => { if (shown || !v) return; if (v.scene === 'party' || Array.isArray(v.toasts)) { shown = true; scene.party(v); } else if (Array.isArray(v.graves) && v.title) { shown = true; scene.cemetery(v); } else if (v.name && Array.isArray(v.eulogy)) { shown = true; scene.funeral(v, app.getHostContext()?.viewState); } };
 
 // Results can arrive before connect() resolves, so hold them until the scene knows what the host can do.
 let ready = false; const early = []; const when = f => (...a) => ready ? f(...a) : early.push(() => f(...a));
 app.ontoolinputpartial = when(p => scene.preparing(p.arguments));
 app.ontoolinput = when(p => { asked = p.arguments; scene.preparing(asked); });
 app.ontoolresult = when(r => { if (r.isError) { if (!shown) scene.trouble('This one couldn’t be shown. Ask for it again.'); } else show(r.structuredContent ?? asked); }); // an app that never said it shows scenes gets no scene in the result
-app.ontoolcancelled = when(() => { if (!shown) scene.trouble('Called off. Nobody was buried.'); });
+app.ontoolcancelled = when(() => { if (!shown) scene.trouble('Called off.'); });
 app.onhostcontextchanged = when(around);
 
 app.connect().then(() => {

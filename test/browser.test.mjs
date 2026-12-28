@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 import { legacy, postLegacy } from './legacy.mjs';
 import worker from '../dist/hosted/worker.js';
-import { RUNNERS, CEMETERY } from '../apps/goodbye/samples.js';
+import { CANCELLED, SNOOZE, NEW_YEAR, LAUNCH, RUNNERS, CEMETERY } from '../apps/goodbye/samples.js';
 
 const { tools } = await legacy('tools/list');
 const { contents } = await legacy('resources/read', { uri: tools[0]._meta.ui.resourceUri });
@@ -24,11 +24,11 @@ try {
 
   // Real bundled view in a fixed iframe. Only the host handshake and save dialog are simulated.
   async function open(input, width, height, full = false) {
-    const name = input.graves ? 'open_cemetery' : 'hold_funeral';
+    const name = input.toasts ? 'last_hurrah' : input.graves ? 'open_cemetery' : 'hold_funeral';
     await page.goto('https://goodbye.example/');
     const result = await page.evaluate(postLegacy, { method: 'tools/call', params: { name, arguments: input } });
     assert.match(result.content[0].text, /in your reply instead/);
-    for (const line of input.eulogy ?? input.graves.map(g => g.epitaph)) assert.ok(result.content[0].text.includes(line));
+    for (const line of input.eulogy ?? (input.toasts && [...input.toasts, input.finale]) ?? input.graves.map(g => g.epitaph)) assert.ok(result.content[0].text.includes(line));
     console.log('ok   legacy HTTP text and view data for', name);
     await page.setViewportSize({ width, height });
     await page.evaluate(({ html, result, full, width, height }) => {
@@ -69,7 +69,7 @@ try {
 
   // Hold the first decoded image until the second one is visible.
   const file = ui.locator('#file');
-  await file.evaluate(() => {
+  const holdPhoto = () => file.evaluate(() => {
     const Original = window.Image;
     window.Image = function () {
       window.Image = Original;
@@ -90,6 +90,7 @@ try {
     }, color);
     await file.setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from(base64, 'base64') });
   }
+  await holdPhoto();
   await photo('#ff00ff');
   await page.waitForFunction(() => !!document.querySelector('iframe').contentWindow.releasePhoto);
   await photo('#00ff00');
@@ -97,7 +98,7 @@ try {
   await file.evaluate(() => window.releasePhoto());
   for (const label of ['Begin', 'Go on', 'Go on', 'Go on', 'Close the lid', 'Lower the box', 'Fill it in', 'Raise the stone', 'Save the picture']) await button(label).tap();
   await button('Saved').waitFor();
-  const counts = await page.evaluate(async () => {
+  const countColors = () => page.evaluate(async () => {
     const image = new Image();
     image.src = 'data:image/png;base64,' + window.png;
     await image.decode();
@@ -113,6 +114,7 @@ try {
     }
     return { green, pink };
   });
+  const counts = await countColors();
   assert.ok(counts.green > 1000 && counts.pink === 0, JSON.stringify(counts));
   console.log('ok   latest photo in exported PNG', counts);
 
@@ -154,6 +156,132 @@ try {
   await yard.getByRole('button', { name: 'Previous' }).tap();
   await selected(23);
   console.log('ok   24 visible, tappable graves in 500x300 fullscreen, with wraparound');
+  for (const sample of [CANCELLED, NEW_YEAR, SNOOZE, LAUNCH, { name: 'Old tabs', toasts: ['So many.', 'So little RAM.'], finale: 'Memory unlocked!' }]) {
+    const animated = sample === CANCELLED;
+    await page.emulateMedia({ reducedMotion: animated ? 'no-preference' : 'reduce' });
+    const party = await open(sample, animated ? 420 : 320, 600);
+    const press = async name => party.getByRole('button', { name, exact: true }).tap();
+    const caption = async text => assert.ok((await party.locator('#say').innerText()).includes(text));
+    await caption('The Last Hurrah');
+    assert.ok((await party.locator('#c').getAttribute('aria-label')).includes(sample.name));
+    const canvas = party.locator('#c');
+    // Observe the actual synth scheduling, including resumed playback within one cue.
+    if (animated) await canvas.evaluate(() => {
+      window.pitches = [];
+      const start = OscillatorNode.prototype.start;
+      OscillatorNode.prototype.start = function(...args) {
+        window.pitches.push(this.frequency.value);
+        return start.apply(this, args);
+      };
+    });
+    const shot = async (name, ms) => {
+      if (!animated) return;
+      await page.waitForTimeout(ms);
+      await page.screenshot({ path: 'dist/' + name + '.png' });
+    };
+    if (!animated) await press('Turn sound off');
+    if (sample === SNOOZE) {
+      await holdPhoto();
+      await photo('#00ff00');
+      await page.waitForFunction(() => !!document.querySelector('iframe').contentWindow.releasePhoto);
+      assert.equal(await party.getByRole('button', {name:'Open curtains'}).getAttribute('aria-disabled'), 'true');
+      await file.evaluate(() => window.releasePhoto());
+      await caption('Photo ready');
+    }
+    await shot('welcome', 100);
+    await press('Open curtains');
+    await shot('entrance', 3050);
+    for (const [i, text] of sample.toasts.entries()) {
+      if (animated && i===0) {
+        await page.mouse.move(130,250);
+        await page.mouse.down();
+        await page.mouse.move(286,239,{steps:10});
+        await page.mouse.up();
+      } else if (i===1 && !animated) await page.keyboard.press('Enter');
+      else await press('Pass the mic');
+      await caption(text);
+      if (sample.guests) await caption(sample.guests[i%sample.guests.length].label);
+      if (i === 0) await shot('mic', 600);
+    }
+    await press('Raise a glass');
+    await shot('glass', 1450);
+    if (animated) await page.touchscreen.tap(140, 154);
+    else await press('Clink!');
+    await press('Bring out the rocket');
+    await shot('board', 2100);
+    if (animated) {
+      await page.touchscreen.tap(210,113);
+      await caption('Stickers on board · 1');
+    }
+    await press('Add sticker');
+    await caption('Stickers on board');
+    await press('Pack cargo');
+    await press('Change bag');
+    await caption('Emergency cake');
+    await press('Boarding');
+    if (animated) {
+      await page.mouse.move(210, 290); await page.mouse.down();
+      await page.mouse.move(210, 145, { steps: 8 }); await page.mouse.up();
+    } else await press('All aboard');
+    if (animated) {
+      // Some touch devices cancel capture after the hatch has accepted the passenger.
+      await canvas.dispatchEvent('pointercancel');
+      // The calendar's light face must already be inside the hatch after dragging.
+      await page.waitForTimeout(100);
+      assert.ok(await canvas.evaluate(c => {
+        const scale = c.width / 420;
+        const pixels = c.getContext('2d').getImageData(188*scale,156*scale,44*scale,38*scale).data;
+        return pixels.some((r, i) => i % 4 === 0 && r > 140 && pixels[i+1] > 130 && pixels[i+2] > 160);
+      }), 'dragged passenger fell back to the carpet');
+    }
+    await shot('loaded', 1750);
+    for (const n of [3, 2, 1]) { await press(n === 3 ? 'Count down' : 'Keep counting'); await caption(String(n)); }
+    await shot('fuse', 300);
+    if (animated) await page.touchscreen.tap(288, 286);
+    else await press('Light the fuse');
+    await caption('Stand back');
+    if (animated) {
+      await press('Turn sound off');
+      await page.waitForTimeout(420);
+      const muted = await canvas.evaluate(() => pitches.length);
+      await page.waitForTimeout(350);
+      assert.equal(await canvas.evaluate(() => pitches.length), muted);
+      await press('Turn sound on');
+      await shot('stall', 1820);
+      await caption(sample.delay);
+      await shot('flight', 2550);
+      const played = await canvas.evaluate(() => pitches);
+      assert.ok(played.length > muted && new Set(played).size > 15, 'score did not resume');
+      await shot('burst', 2650);
+      await press('Firework');
+      await party.getByText(sample.finale, { exact: true }).waitFor({ timeout: 12000 });
+    } else {
+      await press('Skip launch');
+      await press('See finale');
+    }
+    await caption(sample.finale);
+    await shot('cheer', 2400);
+    await press('Firework');
+    if (animated) await page.touchscreen.tap(270,81);
+    await press('Make poster');
+    await caption(sample.stamp || 'One way');
+    await press('Save the picture');
+    await page.waitForFunction(() => window.png);
+    const picture = Buffer.from(await page.evaluate(() => window.png), 'base64');
+    assert.equal(picture.readUInt32BE(16), 1080);
+    assert.equal(picture.readUInt32BE(20), 1350);
+    if (animated) {
+      const { writeFileSync } = await import('node:fs');
+      writeFileSync('dist/meeting-poster.png',picture);
+    }
+    if (sample === SNOOZE) assert.ok((await countColors()).green > 50, 'missing passenger photo');
+    await shot('souvenir', 100);
+    if (sample === NEW_YEAR || sample === LAUNCH) await page.screenshot({ path: 'dist/' + (sample === NEW_YEAR ? 'year' : 'launch') + '.png' });
+    await press('Replay');
+    await caption('The Last Hurrah');
+    assert.ok((await party.locator('#c').getAttribute('aria-label')).includes(sample.name));
+    console.log('ok   party', sample.name);
+  }
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

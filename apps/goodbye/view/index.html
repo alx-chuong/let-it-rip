@@ -31,6 +31,8 @@ button{font:700 19px/1 Almendra,Georgia,serif;color:inherit;cursor:pointer;borde
 #file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .full #app{height:100dvh;max-width:none}
 .full #stage{flex:1 1 0;height:auto;min-height:160px;border-radius:0}
+#say.numeral span{font:bold 30px/1.1 system-ui,sans-serif}
+@media(max-width:375px){#acts button{padding:0 8px;font-size:17px}#acts .go{min-width:126px}}
 </style></head><body>
 <div id="app"><div id="stage"><canvas id="c" role="img" aria-label="A hill at dusk"></canvas><div class="corner"><button id="mute" aria-label="Turn sound off"></button><button id="full" aria-label="Full screen" hidden></button></div>
 <div id="band"><p id="say" aria-live="polite"></p><div id="acts"></div></div></div>

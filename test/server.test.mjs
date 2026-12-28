@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
-import { RUNNERS, REPO, CEMETERY } from '../apps/goodbye/samples.js';
+import { NEW_YEAR, LAUNCH, RUNNERS, REPO, CEMETERY } from '../apps/goodbye/samples.js';
 import { years } from '../apps/goodbye/years.js';
 import { readFileSync } from 'node:fs';
 import worker from '../dist/hosted/worker.js';
@@ -15,22 +15,31 @@ assert.equal(years({ born: '2018' }), 'born 2018'); assert.equal(years({ born: '
 const UI = { extensions: { 'io.modelcontextprotocol/ui': { mimeTypes: ['text/html;profile=mcp-app'] } } };
 async function check(label, transport) {
   const c = new Client({ name: 'test', version: '1' }, { capabilities: UI }); await c.connect(transport); assert.equal(c.getServerVersion().title, 'Let It RIP');
-  const { tools } = await c.listTools(); assert.deepEqual(tools.map(t => t.name).sort(), ['hold_funeral', 'open_cemetery']);
+  const { tools } = await c.listTools(); assert.deepEqual(tools.map(t => t.name).sort(), ['hold_funeral', 'last_hurrah', 'open_cemetery']);
+  const custom = { ...NEW_YEAR, guests: [...NEW_YEAR.guests.slice(0, 2), ...LAUNCH.guests.slice(0, 2)],
+    drawing: { shapes: [{ kind: 'rect', w: 60, h: 90 }] }, delay: 'Please hold.' };
+  const party = await c.callTool({ name: 'last_hurrah', arguments: custom });
+  assert.deepEqual(party.structuredContent, { scene: 'party', ...custom });
+  assert.match(party.content[0].text, /Please hold/);
   const uri = tools[0]._meta.ui.resourceUri; assert.match(uri, /^ui:\/\//); assert.ok(tools.every(t => t.annotations.readOnlyHint));
   const { contents } = await c.readResource({ uri }); assert.equal(contents[0].mimeType, 'text/html;profile=mcp-app'); assert.match(contents[0].text, /^<!DOCTYPE html>/); assert.doesNotMatch(contents[0].text, /(src|href)="https?:/); assert.match(contents[0].text, /new FontFace/); assert.doesNotMatch(contents[0].text, /@font-face|url\(["']?data:/); // the content policy of the spec blocks fonts from data: addresses
   for (const f of [RUNNERS, REPO]) { const r = await c.callTool({ name: 'hold_funeral', arguments: f }); assert.ok(!r.isError, JSON.stringify(r.content)); assert.equal(r.structuredContent.name, f.name); assert.match(r.content[0].text, /Nothing real was deleted/); }
   const m = await c.callTool({ name: 'open_cemetery', arguments: CEMETERY }); assert.equal(m.structuredContent.graves.length, 7); assert.match(m.content[0].text, /any day now/);
-  for (const [name, bad] of [['hold_funeral', { name: 'x' }], ['hold_funeral', { ...RUNNERS, eulogy: ['a'.repeat(999), 'b'] }], ['hold_funeral', { ...RUNNERS, look: 'person' }], ['open_cemetery', { title: 'x', graves: [] }]]) {
+  for (const [name, bad] of [['last_hurrah', { ...custom, guests: [...custom.guests, custom.guests[0]] }], ['last_hurrah', { ...custom, drawing: { shapes: [] } }], ['last_hurrah', { ...NEW_YEAR, guests: [NEW_YEAR.guests[0]] }], ['last_hurrah', { ...LAUNCH, look: 'person' }], ['last_hurrah', { ...NEW_YEAR, toasts: [] }], ['last_hurrah', { ...LAUNCH, finale: 'a'.repeat(91) }], ['hold_funeral', { name: 'x' }], ['hold_funeral', { ...RUNNERS, eulogy: ['a'.repeat(999), 'b'] }], ['hold_funeral', { ...RUNNERS, look: 'person' }], ['open_cemetery', { title: 'x', graves: [] }]]) {
     const r = await c.callTool({ name, arguments: bad }).catch(e => ({ isError: true, e })); assert.ok(r.isError, `${name} took bad input`);
   }
   await c.close(); console.log(`ok   ${label}`);
 }
 // An app that can show the scene is told so. Any other has to hold the funeral in words, or the person gets nothing.
 async function words(label, connect) {
-  for (const capabilities of [UI, {}]) for (const [name, input, seen] of [['hold_funeral', RUNNERS, /is on screen, and the person taps/], ['open_cemetery', CEMETERY, /is on screen with 7 graves/]]) {
+  for (const capabilities of [UI, {}]) for (const [name, input, seen] of [['last_hurrah', NEW_YEAR, /The Last Hurrah is on screen/], ['hold_funeral', RUNNERS, /is on screen, and the person taps/], ['open_cemetery', CEMETERY, /is on screen with 7 graves/]]) {
     const c = new Client({ name: 'test', version: '1' }, { capabilities }); await c.connect(connect()); const r = await c.callTool({ name, arguments: input }), { text } = r.content[0]; await c.close(); assert.equal(!!r.structuredContent, capabilities === UI, 'only an app with scenes gets the scene');
+    if (input.toasts) {
+      assert.match(text, /blasts off/);
+      for (const guest of input.guests) assert.ok(text.includes(guest.label));
+    }
     if (capabilities === UI) assert.match(text, seen); else { assert.doesNotMatch(text, seen); assert.match(text, /in your reply instead/); }
-    for (const w of input.eulogy ?? input.graves.map(g => g.epitaph)) assert.ok(text.includes(w), `${name} leaves out: ${w}`);
+    for (const w of input.eulogy ?? (input.toasts && [...input.toasts, input.finale]) ?? input.graves.map(g => g.epitaph)) assert.ok(text.includes(w), `${name} leaves out: ${w}`);
   }
   console.log(`ok   ${label}: words for apps with and without scenes`);
 }
@@ -50,13 +59,13 @@ if (where) { await check(where, /^https?:/.test(where) ? new StreamableHTTPClien
 await check('local process', new StdioClientTransport({ command: 'node', args: ['dist/bundle/server.js'] }));
 await words('local process', () => new StdioClientTransport({ command: 'node', args: ['dist/bundle/server.js'] }));
 await check('hosted entry', new StreamableHTTPClientTransport(new URL('https://goodbye.example/mcp'), { fetch: (u, o) => worker.fetch(new Request(u, o)) }));
-for (const [name, input] of [['hold_funeral', RUNNERS], ['open_cemetery', CEMETERY]]) {
+for (const [name, input] of [['last_hurrah', LAUNCH], ['hold_funeral', RUNNERS], ['open_cemetery', CEMETERY]]) {
   const r = await legacy('tools/call', { name, arguments: input });
   const text = r.content[0].text;
   assert.doesNotMatch(text, /is on screen, and|is on screen with/);
   assert.match(text, /in your reply instead/);
-  for (const line of input.eulogy ?? input.graves.map(g => g.epitaph)) assert.ok(text.includes(line));
-  assert.deepEqual(r.structuredContent, { scene: input === RUNNERS ? 'funeral' : 'cemetery', ...input });
+  for (const line of input.eulogy ?? (input.toasts && [...input.toasts, input.finale]) ?? input.graves.map(g => g.epitaph)) assert.ok(text.includes(line));
+  assert.deepEqual(r.structuredContent, { scene: input.toasts ? 'party' : input === RUNNERS ? 'funeral' : 'cemetery', ...input });
 }
 console.log('ok   legacy hosted calls keep both the text fallback and the view');
 assert.equal((await worker.fetch(new Request('https://goodbye.example/'))).status, 200); assert.equal((await worker.fetch(new Request('https://goodbye.example/x'))).status, 404);

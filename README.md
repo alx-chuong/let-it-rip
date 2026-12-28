@@ -1,6 +1,28 @@
 # Let It RIP
 
-**Hold a funeral for anything, right in your AI chat. Your agent writes the eulogy, you bring the shovel.**
+**Give anything a proper send-off in your AI chat.** Bring a shovel or a rocket.
+
+> “We finally cancelled the weekly meeting. Give it The Last Hurrah.”
+
+## The Last Hurrah
+
+Four guests have prepared remarks. The third coffee opens with “It brought nine people together every Tuesday.” Then the phone comes off mute.
+
+Pull the curtain cord, pass the mic and clink glasses. Decorate the rocket, pack emergency cake and drag the guest of honour aboard. Light the fuse, then tap the sky to set off your own fireworks. The band follows your cues.
+
+<p>
+<img src="docs/images/hurrah-roast.png" width="32%" alt="A phone labelled “muted since May” takes the mic and adds “Against their will.”">
+<img src="docs/images/hurrah-launch.png" width="32%" alt="A calendar marked 60 min takes off in a decorated rocket with a bag of emergency cake.">
+<img src="docs/images/hurrah-finale.png" width="32%" alt="The guests dance under fireworks. The punchline reads “This could have been a firework.”">
+</p>
+
+Choose **Make poster** to keep the cast, stickers, carry-on and fireworks together. Use **Save the picture** where your chat supports downloads. [See the souvenir poster](docs/images/hurrah-poster.png).
+
+## A proper goodbye
+
+> “Hold a funeral for my running shoes. They got me through four half marathons.”
+
+Your agent draws the departed and writes the eulogy. Lower the box, fill the grave, leave flowers and raise the headstone. Save a memorial card, or open a cemetery for a whole collection of finished things.
 
 <img src="docs/images/demo.png" alt="A headstone at dusk for IBM Bob, 2025 to any day now, Down for maintenance. Four mourners in small black hats stand around it: a phone, a robot, a page labelled COBOL and a laptop. Bob, a small robot in a blue hard hat, leans out from behind the stone and says: I’m still here.">
 
@@ -8,19 +30,19 @@ https://github.com/user-attachments/assets/7d4cd68b-9666-4ac6-887a-eeaf5d33208d
 
 The film is 42 seconds long and starts muted, so turn the sound on. The scene and sounds are the real app. The chat window is a stand-in, the wait is cut, and the words and drawing were polished, so yours will be different. IBM Bob is alive and well. He belongs to IBM, which had no part in this.
 
-Old shoes. A dead side project. The meeting that should have been an email. Your agent says a few words and draws the departed, then you lower the box, fill in the grave, leave flowers and get a headstone, with a memorial card to keep. For bigger losses, it opens a whole cemetery.
-
-Anything can have a funeral, except real people. And the burial is only for show: nothing is ever deleted, cancelled or changed.
-
 <p>
 <img src="docs/images/eulogy.png" width="32%" alt="A running shoe in a cardboard box above an open grave at dusk. A sock, a mug and a teddy bear in small black hats look on. The caption reads: Six years, four half marathons, and one very fast walk away from a goose.">
 <img src="docs/images/stone.png" width="32%" alt="A headstone for My running shoes, 2020 to 2026, Went the distance, with flowers on the grave.">
 <img src="docs/images/cemetery.png" width="32%" alt="A hillside cemetery at night called The junk drawer, with seven headstones. A lantern lights the one for the left sock.">
 </p>
 
-It is an [MCP App](https://modelcontextprotocol.io/extensions/apps/overview), so it isn't tied to one AI. Apps that can show scenes play the whole ceremony. Anywhere else, such as in a terminal, your agent holds the funeral in words.
+Both ceremonies are for things and milestones, never real people. Nothing gets deleted, archived or cancelled. You’ll still have to take the meeting off your calendar.
+
+Let It RIP is an [MCP App](https://modelcontextprotocol.io/extensions/apps/overview), so it isn't tied to one AI. Apps that can show scenes play the whole ceremony. Anywhere else, such as in a terminal, your agent gives the send-off in words.
 
 ## Install
+
+The Last Hurrah is included from **v0.2.0**. The download links below follow the [latest published release](https://github.com/alx-chuong/let-it-rip/releases/latest). Check its version if you only see the funeral and cemetery.
 
 ### Claude Desktop
 
@@ -28,7 +50,7 @@ On Windows or Mac. You need nothing else.
 
 1. **[Download let-it-rip.mcpb](https://github.com/alx-chuong/let-it-rip/releases/latest/download/let-it-rip.mcpb)**
 2. Double-click the file, then choose Install in Claude Desktop.
-3. Start a new chat and ask for a funeral.
+3. Start a new chat and ask for a funeral or a party.
 
 If double-clicking does nothing, open Settings, Extensions, Advanced settings, Install Extension… in Claude Desktop and pick the file.
 
@@ -54,6 +76,10 @@ ChatGPT and claude.ai only take servers with a web address. There is no public o
 
 ## Things to ask for
 
+- "Throw The Last Hurrah for our recurring meeting. It could have been an email."
+- "Celebrate the end of my snooze-button habit."
+- "Give 2026 The Last Hurrah for New Year’s Eve!"
+- "Throw a rooftop party to send off our beta."
 - "Hold a funeral for my old running shoes, 2020 to 2026"
 - "Look at this photo and bury it" (with a photo attached)
 - "This meeting should have been an email. Put it to rest."
@@ -61,9 +87,11 @@ ChatGPT and claude.ai only take servers with a web address. There is no public o
 
 ## Good to know
 
+- Every gesture has a button alternative. Use Tab and Enter to play with a keyboard. The scene respects reduced motion. The speaker button mutes music and sound effects.
+- **Replay** starts the party over and clears the decorations. Save the poster first if you want a copy.
 - In a short chat window, scroll inside the card to reach the buttons. If the whole cemetery won't fit, **Previous** and **Next** take you through every row. The left and right arrow keys also work while a button on the card has focus.
-- To replace a photo, choose **Use a photo** again before you begin. Wait for the new picture to appear before saving your memorial card.
-- The scene has been tried in Claude Desktop on Windows and in the [MCP Inspector](https://github.com/modelcontextprotocol/inspector). The words have been tried in Codex and Claude Code. On a Mac it passes the automatic tests, but nobody has tried it by hand yet.
+- To replace a photo, choose **Use a photo** again before you begin. At a party, wait for **Photo ready** before opening the curtains. The photo replaces the drawing on stage and in the poster.
+- The original funeral has been tried in Claude Desktop on Windows and the [MCP Inspector](https://github.com/modelcontextprotocol/inspector). The Last Hurrah has been tested locally in Chromium with a simulated chat host. Live Claude Desktop and hands-on Mac testing of the party are still outstanding.
 - It does not update itself. To update, install the latest file again, the same way as the first time.
 - To remove it, open Settings, Extensions in Claude Desktop. In other apps, take it out of the app's MCP servers and run `npm uninstall -g let-it-rip`.
 - In Claude Desktop on a work account, your administrator may have turned extensions off.
@@ -74,7 +102,7 @@ The desktop extension and command-line server run on your computer. The scene ma
 
 - What you ask for and what your agent writes are part of your chat, like anything else you type there.
 - A photo you add inside the scene stays in that window unless you save the picture. The saved PNG includes the photo. Your agent never receives the photo itself.
-- When you finish a funeral, your agent is told how many flowers you left and whether you added a photo.
+- If the host supports context updates, the app tells your agent how many flowers you left and whether you added a photo. The party sends no completion update.
 - The chat app may remember a finished funeral, so that it looks the same when you come back to the chat.
 
 ## Help
@@ -93,13 +121,14 @@ npm run test:browser  # uses the latest build in dist/
 npm run pack      # makes dist/let-it-rip.mcpb and dist/let-it-rip.tgz
 ```
 
-To look at the scene without a chat, open `dist/goodbye-preview.html` in a browser after a build. It plays made-up samples.
+To look at the scene without a chat, open `dist/goodbye-preview.html` in a browser after a build. It plays made-up samples. Open the local file directly for a browser download of the souvenir.
 
 | Where | What |
 | - | - |
-| `apps/goodbye/app.js` | what the AI is told, and the two tools |
-| `apps/goodbye/funeral.js` | what a funeral may contain |
-| `apps/goodbye/view/` | the scene: `art.js` paints, `scene.js` runs the ceremony, `main.js` talks to the chat |
+| `apps/goodbye/app.js` | what the AI is told, and the three tools |
+| `apps/goodbye/funeral.js` | input schemas and text fallbacks for all three tools |
+| `apps/goodbye/view/` | `scene.js` runs the ceremonies, `art.js` draws shared objects and `main.js` talks to the chat |
+| `apps/goodbye/view/hurrah.js`, `party.js`, `launch.js`, `band.js` | party script, rooftop and poster, rocket and guests, music and effects |
 | `kit/` | shared by every toy: the server and the bundling |
 | `docs/design/` | how the ceremony is meant to look and work, and why |
 | `src/toys.js` | the list of toys |
