@@ -2,7 +2,7 @@
 import { start } from './scene.js';
 import { CANCELLED, SNOOZE, NEW_YEAR, LAUNCH, RUNNERS, REPO, MEETING, CEMETERY } from '../samples.js';
 const SAMPLES = [['Weekly meeting', CANCELLED], ['Snooze', SNOOZE], ['New Year', NEW_YEAR], ['Beta', LAUNCH], ['Old shoes', RUNNERS], ['Dead repo', REPO], ['A meeting', MEETING], ['Junk drawer', CEMETERY]];
-const host = {}, scene = start(host), row = document.getElementById('row');
+const host = { chat: !!self.claude }, scene = start(host), row = document.getElementById('row');
 const base = document.createElement('p'); base.id = 'note'; base.textContent = 'Sample send-offs. In chat, ask for The Last Hurrah or a funeral for anything that’s finished.';
 document.getElementById('app').append(base);
 const show = i => { [...row.querySelectorAll('button')].forEach((b, k) => { b.classList.toggle('on', k === i); b.setAttribute('aria-pressed', k === i); }); const v = SAMPLES[i][1]; v.toasts ? scene.party(v) : v.graves ? scene.cemetery(v) : scene.funeral(v); };

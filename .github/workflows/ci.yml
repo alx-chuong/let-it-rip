@@ -15,6 +15,10 @@ jobs:
       matrix:
         # Playwright 1.60 ships Chromium for Ubuntu 24.04 but lacks a 26.04 build.
         os: [windows-latest, macos-latest, ubuntu-24.04]
+        node: [24]
+        include:
+          - os: ubuntu-24.04
+            node: 26
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
@@ -23,13 +27,18 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: ${{ matrix.node }}
       - run: npm ci
+      - if: runner.os == 'Linux'
+        run: npm audit --audit-level=high
       - run: npm test
       - if: runner.os == 'Linux'
         run: |
           npx playwright-core install --with-deps --only-shell chromium
           npm run test:browser
       - run: npm run pack
+      - if: runner.os == 'Linux'
+        working-directory: dist
+        run: sha256sum --check SHA256SUMS
       - run: npm install -g ./dist/let-it-rip.tgz
       - run: node test/server.test.mjs let-it-rip

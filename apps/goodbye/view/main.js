@@ -9,6 +9,7 @@ const can = () => app.getHostCapabilities() ?? {};
 const quietly = p => p.catch(() => {});
 const base64 = async blob => { const b = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); };
 const host = {
+  chat: true,
   toggleFull: () => quietly(app.requestDisplayMode({ mode: app.getHostContext()?.displayMode === 'fullscreen' ? 'inline' : 'fullscreen' })),
   finished: ({ flowers, photo }) => { if (can().updateModelContext) quietly(app.updateModelContext({ content: [{ type: 'text', text: `The person finished the funeral and left ${flowers} ${flowers === 1 ? 'flower' : 'flowers'}${photo ? ', with a photo they added themselves' : ''}.` }] })); },
   remember: s => { const v = can().viewState; if (v && !v.readOnly) quietly(app.setViewState(s)); },

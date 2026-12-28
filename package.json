@@ -7,7 +7,7 @@
   "type": "module",
   "description": "Hold a funeral or throw a rooftop party with The Last Hurrah, right in your AI chat. An MCP App.",
   "engines": {
-    "node": ">=20"
+    "node": "^24.0.0 || ^26.0.0"
   },
   "scripts": {
     "build": "node build.mjs",
@@ -23,10 +23,12 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@anthropic-ai/mcpb": "^2.1.2",
     "@modelcontextprotocol/client": "^2.6.0",
     "@napi-rs/canvas": "^1.2.1",
+    "ajv": "^8.21.0",
+    "ajv-formats": "^3.0.1",
     "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
     "jsdom": "^31.3.0",
     "playwright-core": "1.60.0",
     "wrangler": "^4.177.0"

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 import { legacy, postLegacy } from './legacy.mjs';
-import worker from '../dist/hosted/worker.js';
+import { authorized } from './hosted.mjs';
 import { CANCELLED, SNOOZE, NEW_YEAR, LAUNCH, RUNNERS, CEMETERY } from '../apps/goodbye/samples.js';
 
 const { tools } = await legacy('tools/list');
@@ -14,11 +14,14 @@ try {
   page.setDefaultTimeout(5000);
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.route('**/*', route => route.abort());
-  await page.route('https://goodbye.example/', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><body></body>' }));
+  const unexpected = route => { errors.push('Unexpected network request'); return route.abort(); };
+  await page.context().route('**/*', unexpected);
+  await page.context().routeWebSocket('**/*', socket => { errors.push('Unexpected WebSocket'); return socket.close(); });
+  await page.route('https://goodbye.example/', route => route.request().isNavigationRequest() && route.request().frame() === page.mainFrame() ? route.fulfill({ contentType: 'text/html', body: '<!doctype html><body></body>' }) : unexpected(route));
   await page.route('https://goodbye.example/mcp', async route => {
     const req = route.request();
-    const response = await worker.fetch(new Request(req.url(), { method: req.method(), headers: req.headers(), body: req.postData() }));
+    if (req.frame() !== page.mainFrame() || req.method() !== 'POST') return unexpected(route);
+    const response = await authorized(new Request(req.url(), { method: req.method(), headers: req.headers(), body: req.postData() }));
     await route.fulfill({ status: response.status, contentType: response.headers.get('content-type'), body: await response.text() });
   });
 
@@ -90,12 +93,28 @@ try {
     }, color);
     await file.setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from(base64, 'base64') });
   }
+  const jpg = await page.evaluate(() => document.createElement('canvas').toDataURL('image/jpeg').split(',')[1]);
+  const buffer = Buffer.alloc(10_000_001);
+  Buffer.from(jpg, 'base64').copy(buffer);
+  const jpeg = { name: 'photo.jpg', mimeType: 'image/jpeg' };
+  await file.setInputFiles({ ...jpeg, buffer });
+  await ui.getByText(/10 MB/).waitFor();
+  await file.setInputFiles({ ...jpeg, buffer: buffer.subarray(0, 10_000_000) });
+  await ui.getByText(/Saving sends/).waitFor();
+  await file.setInputFiles({ ...jpeg, buffer: Buffer.alloc(1) });
+  await ui.getByText(/wouldn’t open/).waitFor();
   await holdPhoto();
   await photo('#ff00ff');
   await page.waitForFunction(() => !!document.querySelector('iframe').contentWindow.releasePhoto);
   await photo('#00ff00');
-  await ui.getByText('The photo stays in this window.').waitFor();
+  await ui.getByText('The photo stays here. Saving sends the picture to your chat app.').waitFor();
   await file.evaluate(() => window.releasePhoto());
+  const oversized = Buffer.alloc(24);
+  Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex').copy(oversized);
+  oversized.writeUInt32BE(6001, 16);
+  oversized.writeUInt32BE(4000, 20);
+  await file.setInputFiles({ name: 'large.png', mimeType: 'image/png', buffer: oversized });
+  await ui.getByText(/24 megapixels/).waitFor();
   for (const label of ['Begin', 'Go on', 'Go on', 'Go on', 'Close the lid', 'Lower the box', 'Fill it in', 'Raise the stone', 'Save the picture']) await button(label).tap();
   await button('Saved').waitFor();
   const countColors = () => page.evaluate(async () => {

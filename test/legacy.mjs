@@ -1,4 +1,4 @@
-import worker from '../dist/hosted/worker.js';
+import { authorized } from './hosted.mjs';
 
 // Self-contained so Chromium can issue the same legacy POST through its local test route.
 export async function postLegacy({ method, params }, send = fetch) {
@@ -17,4 +17,4 @@ export async function postLegacy({ method, params }, send = fetch) {
   return reply.result;
 }
 
-export const legacy = (method, params = {}) => postLegacy({ method, params }, request => worker.fetch(request));
+export const legacy = (method, params = {}) => postLegacy({ method, params }, authorized);

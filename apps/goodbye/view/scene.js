@@ -1,3 +1,4 @@
+import { dimensions, fits } from './photo.js';
 import { arrivalOffset } from './launch.js';
 import { instrument, score } from './band.js';
 import { script, cargo, duration } from './hurrah.js';
@@ -407,20 +408,38 @@ export function start(host = {}) {
       if (on) say('Opening photo…','You can choose another photo.',true);
     };
     loading(true);
+    $('file').value = '';
+    const reject = message => {
+      if (!current()) return;
+      loading(false);
+      if (step === 'arrive' || step === 'welcome') say(D.name, message, true);
+    };
+    const limit = 'Choose a JPEG or PNG up to 10 MB and 24 megapixels.';
+    if (f.size > 10_000_000) return reject(limit);
     i.onload = () => {
       if (!current()) return;
       loading(false);
+      if (!fits(i.naturalWidth, i.naturalHeight)) return reject(limit);
       const c = el('canvas', { width: 360, height: 360 }), m = Math.min(i.naturalWidth, i.naturalHeight);
       c.getContext('2d').drawImage(i, (i.naturalWidth - m) / 2, (i.naturalHeight - m) / 2, m, m, 0, 0, 360, 360);
       if (mode==='party' && step!=='welcome') return;
       D.photo = c;
-      if (step==='welcome') say('Photo ready', 'It stays here unless you save the poster.',true);
-      if (step === 'arrive') say(D.name, 'The photo stays in this window.', true);
+      const notice = host.chat
+        ? 'The photo stays here. Saving sends the picture to your chat app.'
+        : 'The photo stays here unless you save the picture.';
+      if (step === 'welcome' || step === 'arrive') say(step === 'welcome' ? 'Photo ready' : D.name, notice, true);
       need = true;
     };
     r.onerror = i.onerror = () => { if (current()) loading(false); if (current() && (step === 'arrive' || step === 'welcome')) say(D.name, 'That picture wouldn’t open. Try a JPEG or PNG.', true); };
-    r.onload = () => { if (current()) i.src = r.result; };
-    r.readAsDataURL(f); $('file').value = '';
+    r.onload = () => {
+      if (!current()) return;
+      const [w, h, type] = dimensions(r.result) ?? [];
+      if (!type) return r.onerror();
+      if (!fits(w, h)) return reject(limit);
+      r.onload = () => { if (current()) i.src = r.result; };
+      r.readAsDataURL(new Blob([r.result], { type }));
+    };
+    r.readAsArrayBuffer(f);
   };
 
   let last = 0;

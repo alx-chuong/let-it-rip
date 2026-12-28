@@ -5,6 +5,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { NEW_YEAR, LAUNCH, RUNNERS, REPO, CEMETERY } from '../apps/goodbye/samples.js';
 import { years } from '../apps/goodbye/years.js';
 import { readFileSync } from 'node:fs';
+import { authorized } from './hosted.mjs';
 import worker from '../dist/hosted/worker.js';
 import { legacy } from './legacy.mjs';
 
@@ -46,7 +47,7 @@ async function words(label, connect) {
 // With an address, check that running copy and nothing else: node test/server.test.mjs http://localhost:8787/mcp
 // Give it a web address or an installed command to check that one instead
 const where = process.argv[2];
-if (where) { await check(where, /^https?:/.test(where) ? new StreamableHTTPClientTransport(new URL(where)) : new StdioClientTransport({ command: where })); process.exit(0); }
+if (where) { await check(where, /^https?:/.test(where) ? new StreamableHTTPClientTransport(new URL(where), { requestInit: { headers: { Authorization: 'Bearer ' + (process.env.MCP_TOKEN ?? '') }, redirect: 'error' } }) : new StdioClientTransport({ command: where })); process.exit(0); }
 // A second app must fit beside the first without changing it.
 {
   const { toyServer } = await import('../kit/server.js'), { InMemoryTransport } = await import('@modelcontextprotocol/client');
@@ -58,7 +59,7 @@ if (where) { await check(where, /^https?:/.test(where) ? new StreamableHTTPClien
 }
 await check('local process', new StdioClientTransport({ command: 'node', args: ['dist/bundle/server.js'] }));
 await words('local process', () => new StdioClientTransport({ command: 'node', args: ['dist/bundle/server.js'] }));
-await check('hosted entry', new StreamableHTTPClientTransport(new URL('https://goodbye.example/mcp'), { fetch: (u, o) => worker.fetch(new Request(u, o)) }));
+await check('hosted entry', new StreamableHTTPClientTransport(new URL('https://goodbye.example/mcp'), { fetch: (u, o) => authorized(new Request(u, o)) }));
 for (const [name, input] of [['last_hurrah', LAUNCH], ['hold_funeral', RUNNERS], ['open_cemetery', CEMETERY]]) {
   const r = await legacy('tools/call', { name, arguments: input });
   const text = r.content[0].text;

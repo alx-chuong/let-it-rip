@@ -46,7 +46,7 @@ The Last Hurrah is included from **v0.2.0**. The download links below follow the
 
 ### Claude Desktop
 
-On Windows or Mac. You need nothing else.
+On Windows or Mac the extension needs a Node 24 or 26 runtime. If the desktop runtime is incompatible, use the command-line installation below with your own supported Node.
 
 1. **[Download let-it-rip.mcpb](https://github.com/alx-chuong/let-it-rip/releases/latest/download/let-it-rip.mcpb)**
 2. Double-click the file, then choose Install in Claude Desktop.
@@ -56,7 +56,7 @@ If double-clicking does nothing, open Settings, Extensions, Advanced settings, I
 
 ### Any other app that runs MCP servers
 
-You need [Node](https://nodejs.org) 20 or newer. First install it:
+You need [Node](https://nodejs.org) 24 or 26 LTS. Use the latest patch. First install the package:
 
 ```
 npm install -g https://github.com/alx-chuong/let-it-rip/releases/latest/download/let-it-rip.tgz
@@ -101,7 +101,7 @@ ChatGPT and claude.ai only take servers with a web address. There is no public o
 The desktop extension and command-line server run on your computer. The scene makes no network requests. There is no account, analytics or server of ours. If you connect to a hosted copy, that server receives the tool inputs, including the words and drawing.
 
 - What you ask for and what your agent writes are part of your chat, like anything else you type there.
-- A photo you add inside the scene stays in that window unless you save the picture. The saved PNG includes the photo. Your agent never receives the photo itself.
+- Choose a JPEG or PNG up to 10 MB and 24 megapixels. The scene processes it locally. When you press Save, the chat app receives the finished PNG including the cropped photo, even if the download later fails. The scene does not send photo bytes to the model. Photos attached directly to chat follow your chat provider’s policies.
 - If the host supports context updates, the app tells your agent how many flowers you left and whether you added a photo. The party sends no completion update.
 - The chat app may remember a finished funeral, so that it looks the same when you come back to the chat.
 
@@ -111,15 +111,19 @@ The desktop extension and command-line server run on your computer. The scene ma
 
 ## Work on it
 
-Needs Node 22.22.2 or newer in the 22 line, 24.15 or newer in the 24 line, or 26 and up, because the tests use jsdom. The packed extension itself runs on Node 20 or newer.
+Use the latest Node 24 LTS (24.15+ for jsdom) or 26 LTS. The packaged server also requires Node 24 or 26.
 
 ```
-npm install
+npm ci
 npm test          # builds, then runs server and simulated-page tests
 npx playwright-core install --only-shell chromium  # once for browser tests
 npm run test:browser  # uses the latest build in dist/
 npm run pack      # makes dist/let-it-rip.mcpb and dist/let-it-rip.tgz
 ```
+
+### Check a release
+
+Pack from a clean checkout after tests. Include both archives, `SHA256SUMS` and `provenance.json` from the same build. Check that the recorded revision matches the release tag and `modified` is false. Do not release builds with missing source metadata. Run `sha256sum --check SHA256SUMS` in the download directory or compare `Get-FileHash -Algorithm SHA256` results against the manifest. Stop on any mismatch. These files are unsigned and rely on a trusted release channel.
 
 To look at the scene without a chat, open `dist/goodbye-preview.html` in a browser after a build. It plays made-up samples. Open the local file directly for a browser download of the souvenir.
 
@@ -137,7 +141,7 @@ To look at the scene without a chat, open `dist/goodbye-preview.html` in a brows
 
 To add a toy, make `apps/<name>/` with an `app.js` and a `view/`, add it to `src/toys.js`, and add its view to `VIEWS` in `build.mjs`. A toy that needs to remember things between calls needs its own storage: the hosted entry keeps nothing.
 
-To release, update the version in `package.json`, `package-lock.json` and `manifest.json`. Run `npm test`, `npm run test:browser` and `npm run pack` in that order. Attach `dist/let-it-rip.mcpb` and `dist/let-it-rip.tgz` to the GitHub release for the tested commit. The install links above always point to the latest release.
+To release, update the version in `package.json`, `package-lock.json` and `manifest.json`. Run `npm test`, `npm run test:browser` and `npm run pack` in that order. Attach `dist/let-it-rip.mcpb` and `dist/let-it-rip.tgz` along with the matching checksums and provenance to the GitHub release for the tested commit. The install links above always point to the latest release.
 
 ### Host it
 
@@ -145,11 +149,11 @@ To release, update the version in `package.json`, `package-lock.json` and `manif
 
 Some older clients describe their display support only when they connect. The hosted server forgets that information between requests. In that case it returns both the scene and the full text, asking the agent to read the words if the scene isn't visible.
 
-To repeat that, run `npx wrangler dev`, then in a second terminal `node test/server.test.mjs http://localhost:8787/mcp`. The same check works on the real address once there is one.
+Use a client that supports bearer headers. Other clients can use local stdio. No OAuth sign-in flow is provided.
 
-1. Sign in to your Cloudflare account with `npx wrangler login`.
-2. Put it online with `npx wrangler deploy`. This builds first, then prints the address.
-3. In your AI app, add that address with `/mcp` on the end as a custom connector, with no sign-in.
+1. Generate a unique random 32-byte token encoded as hex. For local development set `MCP_TOKEN` in ignored `.dev.vars` and run `npx wrangler dev`. In a separate terminal supply the same `MCP_TOKEN` through the environment and run `node test/server.test.mjs http://localhost:8787/mcp`.
+2. Check the rate-limit namespace in `wrangler.jsonc` is unique in your Cloudflare account. Use `npx wrangler secret put MCP_TOKEN` for a separate production token. Keep it out of source, URLs and chat. Deploy only when authorized.
+3. Configure the client to send `Authorization: Bearer <token>` over HTTPS to the trusted worker’s `/mcp`. Rotate the secret and update clients if exposed. See [security boundaries](SECURITY.md).
 
 ## License
 
