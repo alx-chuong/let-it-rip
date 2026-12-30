@@ -23,10 +23,16 @@ function endCue() {
   if (cueGain) cueGain.gain.setTargetAtTime(0,ac.currentTime,.055);
   cueGain = null;
 }
+/** Fades every note already on its way, so that none of them plays over whatever comes next. */
+function hush() {
+  endCue();
+  out?.gain.setTargetAtTime(0, ac.currentTime, .03);
+  out = null;
+}
 function note(f, t = 0, v = .12, l = 1.6, event) {
   if (quiet) return;
   try {
-    if (!ac) { ac = new (self.AudioContext || self.webkitAudioContext)(); out = ac.createGain(); out.connect(ac.destination); } if (ac.state === 'suspended') ac.resume();
+    ac ??= new (self.AudioContext || self.webkitAudioContext)(); if (!out) { out = ac.createGain(); out.connect(ac.destination); } if (ac.state === 'suspended') ac.resume();
     if (event && !cueGain) { cueGain=ac.createGain(); cueGain.connect(out); }
     if (event && event.voice !== 'bell') return instrument(ac, cueGain, event, t);
     for (const [m, q] of [[1, 1], [3, .22], [5.4, .07]]) { const o = ac.createOscillator(), e = ac.createGain(), s = ac.currentTime + t; o.frequency.value = f * m; e.gain.setValueAtTime(0, s); e.gain.linearRampToValueAtTime(v * q, s + .008); e.gain.exponentialRampToValueAtTime(.0001, s + l / m ** .5); o.connect(e).connect(event ? cueGain : out); o.start(s); o.stop(s + l); }
@@ -442,7 +448,8 @@ export function start(host = {}) {
     r.readAsArrayBuffer(f);
   };
 
-  let last = 0;
+  let last = 0, frame, asleep = false;
+  const wake = () => { hush(); if (asleep) { asleep = false; frame = requestAnimationFrame(loop); } };
   function loop(t) {
     const dt = Math.min(.25, (t - last) / 1000 || 0); last = t; // the limit keeps a pause from skipping ahead, and is wide enough that a slow device keeps time
     if (!document.hidden) {
@@ -461,13 +468,13 @@ export function start(host = {}) {
       }
       if ((!calm && step !== 'photo') || need || clods.length || auto) { need = false; paint(); }
     }
-    requestAnimationFrame(loop);
+    frame = requestAnimationFrame(loop);
   }
   function size() {
     const w = $('stage').clientWidth, all = $('stage').clientHeight, h = Math.max(160, all - cap - ACTS), r = Math.min(2, self.devicePixelRatio || 1); if (!w || !all) return;
-    S = mode === 'cemetery' ? Math.min(clamp(w / 400, .8, 1.25), h / 174) : Math.max(.7, Math.min(w / 400, h / 300)); W = w / S; H = h / S; C = all / S; cv.width = Math.round(w * r); cv.height = Math.round(all * r); paint();
+    S = mode === 'cemetery' ? Math.min(clamp(w / 400, .8, layout.last?.closer ?? 1.25), h / 174) : Math.max(.7, Math.min(w / 400, h / 300)); W = w / S; H = h / S; C = all / S; cv.width = Math.round(w * r); cv.height = Math.round(all * r); paint();
   }
-  /** Inline the scene sets its own height from the width, and the card adds the words and buttons; in full screen the scene takes what they leave. */
+  /** Inline the scene sets its own height from the width, and the card adds the words and buttons; in full screen the scene takes what they leave. `closer` lets a cemetery on a big screen grow past its usual size. */
   function layout(o = {}) {
     document.documentElement.classList.toggle('full', !!o.full); $('full').hidden = !o.canFull; icon($('full'), o.full ? 'small' : 'big'); $('full').setAttribute('aria-label', o.full ? 'Leave full screen' : 'Full screen');
     measure(); $('say').style.minHeight = `${cap}px`; cap = Math.max(cap, $('say').offsetHeight); const band = cap + ACTS; $('stage').style.minHeight = o.full ? `${160 + band}px` : '';
@@ -485,7 +492,7 @@ export function start(host = {}) {
 
   const CROWD = ['mug', 'kettle', 'plant', 'bear', 'robot'];
   const tidy = v => ({ ...v, name: String(v.name || 'It'), epitaph: String(v.epitaph || '') });
-  requestAnimationFrame(loop); $('say').classList.add('still'); say('Getting ready…'); acts(); layout();
+  frame = requestAnimationFrame(loop); $('say').classList.add('still'); say('Getting ready…'); acts(); layout();
   return {
     layout,
     /** While the AI is still writing. */
@@ -499,6 +506,7 @@ export function start(host = {}) {
       const guests = Array.isArray(v.guests) && v.guests.length >= 2 && v.guests.length <= 4 &&
         v.guests.every(q => known(q?.look) && valid(q.label,24)) ? v.guests.map(({look,label}) => ({look,label})) :
         [{ look: 'bear', label: 'the social secretary' }, { look: 'mug', label: 'here for the refills' }];
+      wake();
       D = { name: v.name, finale: v.finale, toasts: v.toasts, look: known(v.look) ? v.look : 'document', guests };
       for (const field of ['entrance','toast','boarding','delay','reply','stamp']) {
         if (valid(v[field], field==='stamp'?36:['delay','reply'].includes(field)?90:100)) D[field]=v[field];
@@ -513,13 +521,15 @@ export function start(host = {}) {
       celebrate(0); layout(layout.last);
     },
     funeral(v, saved) {
-      endCue();
+      wake();
       D = { ...tidy(v), sky: v.sky || 'dusk', eulogy: (v.eulogy || []).map(String).filter(Boolean) }; if (!D.eulogy.length) D.eulogy = [`We are here for ${D.name}.`];
       const m = (v.mourners || []).filter(q => THINGS[q?.look]).slice(0, 4); D.crowd = m.length ? m : CROWD.filter(k => k !== v.look).slice(0, 4).map(look => ({ look }));
       mode = 'funeral'; step = 'arrive'; flowers = []; clods = []; settle(); laid = null; came = calm ? 1 : 0; line = drop = soil = stone = up = measured = 0; layout(layout.last);
       if (saved?.v === 1 && saved.step === 'done') { flowers = (saved.flowers || []).filter(f => f.x >= 0 && f.x <= 1).slice(0, 40).map(f => ({ ...f, t: OVER })); laid = OVER; came = stone = up = 1; go('done', true); } else go('arrive', true);
     },
-    cemetery(v) { endCue(); cv.style.touchAction = ''; D = { ...v, title: String(v.title || 'Cemetery'), sky: v.sky || 'dusk', graves: (v.graves || []).map(tidy) }; if (!D.graves.length) return this.trouble('There is nobody here yet.'); mode = 'cemetery'; pick = measured = 0; layout(layout.last); go('visit', true); },
+    cemetery(v) { wake(); cv.style.touchAction = ''; D = { ...v, title: String(v.title || 'Cemetery'), sky: v.sky || 'dusk', graves: (v.graves || []).map(tidy) }; if (!D.graves.length) return this.trouble('There is nobody here yet.'); mode = 'cemetery'; pick = measured = 0; layout(layout.last); go('visit', true); },
+    /** Puts the ceremony away: no frames, no sound, and nothing late can reach the next one. party, funeral and cemetery wake it. */
+    rest() { asleep = true; cancelAnimationFrame(frame); hush(); mode = 'wait'; step = 'arrive'; D = { name: '', sky: 'dusk' }; music = []; clods = []; puffs = []; held = latestPhoto = null; drag = 0; auto = false; cv.style.touchAction = ''; $('say').replaceChildren(); $('acts').replaceChildren(); },
     trouble(t) { mode = 'wait'; say(t); acts(); },
     get step() { return mode === 'funeral' || mode === 'party' ? step : mode; },
     draw: paint,

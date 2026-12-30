@@ -12,6 +12,8 @@
   "scripts": {
     "build": "node build.mjs",
     "pack": "node build.mjs --pack",
+    "build:web": "node web.mjs",
+    "test:web": "node web.mjs && node test/web.test.mjs",
     "test:browser": "node test/browser.test.mjs",
     "test": "node build.mjs && node --disallow-code-generation-from-strings test/server.test.mjs && node apps/goodbye/test/view.test.mjs"
   },

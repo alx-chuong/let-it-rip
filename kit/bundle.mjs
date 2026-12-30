@@ -25,3 +25,9 @@ export const bundleServer = async ({ entry, outfile, views, platform = 'node' })
   note(await build({ metafile: true, entryPoints: [entry], outfile, bundle: true, format: 'esm', platform, target: platform === 'node' ? 'node24' : 'es2022', define: { VIEWS: JSON.stringify(views) }, legalComments: 'eof',
     conditions: platform === 'node' ? undefined : ['workerd', 'worker', 'browser'],
     banner: platform === 'node' ? { js: "#!/usr/bin/env node\nimport{createRequire as __cr}from'node:module';const require=__cr(import.meta.url);" } : undefined }));
+
+/** Bundles files for a static site into `outdir` under names that change with their contents, and says which name each entry got. */
+export async function bundleSite({ entries, outdir }) {
+  const { metafile } = note(await build({ metafile: true, entryPoints: entries, outdir, bundle: true, minify: true, format: 'iife', target: ['es2022', 'safari16'], legalComments: 'none', entryNames: '[name]-[hash]', assetNames: '[name]-[hash]', loader: { '.woff2': 'file' } }));
+  return Object.fromEntries(Object.entries(metafile.outputs).filter(([, o]) => o.entryPoint).map(([file, o]) => [o.entryPoint, file.slice(outdir.length + 1)]));
+}
