@@ -47,6 +47,10 @@ Both ceremonies are for things and milestones, never real people. Nothing gets d
 
 Let It RIP is an [MCP App](https://modelcontextprotocol.io/extensions/apps/overview), so it isn't tied to one AI. Apps that can show scenes play the whole ceremony. Anywhere else, such as in a terminal, your agent gives the send-off in words.
 
+## Play it in a browser
+
+`npm run build:web` makes a small static website with eight prepared send-offs, for a page of your own. Nothing to install, and no AI involved. See [the website edition](docs/web-edition.md).
+
 ## Install
 
 The links below follow the [latest release](https://github.com/alx-chuong/let-it-rip/releases/latest). To update, repeat the installation and start a new chat. The Last Hurrah requires v0.2.0 or later.
