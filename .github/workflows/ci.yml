@@ -36,6 +36,7 @@ jobs:
         run: |
           npx playwright-core install --with-deps --only-shell chromium
           npm run test:browser
+          npm run test:web
       - run: npm run pack
       - if: runner.os == 'Linux'
         working-directory: dist
