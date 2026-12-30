@@ -52,7 +52,7 @@ npm run test:web
 
 It builds the site and serves it under Gecko Road’s path and security headers. It plays every send-off, including the whole rocket flight, in Chromium. Shorter runs use WebKit and Firefox if Playwright has them. Screenshots go to `dist/web-shots`. The headers are a copy in `test/web-host.mjs`, so update them if the website’s change.
 
-CI does not run this yet.
+CI runs the Chromium part on Linux. WebKit and Firefox run only where they are installed.
 
 ## Limits
 
